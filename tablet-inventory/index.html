@@ -818,7 +818,7 @@ function askName(){
     <div class="df"><button class="btn primary" onclick="saveName()">Continue</button></div>`);
   setTimeout(() => document.getElementById('nm').focus(), 100);
 }
-function saveName(){ const v = document.getElementById('nm').value.trim(); if (!v) return; settings.name = v; LS.set('ti_settings', settings); closeDlg(); updateWho(); }
+function saveName(){ const v = document.getElementById('nm').value.trim(); if (!v) return; settings.name = v; LS.set('ti_settings', settings); closeDlg(); updateWho(); refresh(); }
 
 /* ---------------- sync ---------------- */
 let syncing = false, syncT = null;
