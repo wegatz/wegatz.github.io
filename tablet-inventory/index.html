@@ -226,13 +226,6 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .label .l-st.Defective{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
 .sheet{box-sizing:border-box;display:grid;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
 .sheet:last-child{page-break-after:auto;break-after:auto}
-#printArea{display:none}
-@media print{
-  body{background:#fff;margin:0}
-  body.printing > *:not(#printArea){display:none!important}
-  body.printing #printArea{display:block!important}
-  .label,.sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
 </style>
 </head>
 <body>
@@ -391,12 +384,11 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 
 <div class="modal" id="dlg"><div class="dialog" id="dlgBody"></div></div>
 <div id="toast"></div>
-<div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -784,21 +776,42 @@ function printLabels(arr){
   const d = labelDims(), c = d.c, per = c.cols * c.rows, cells = [];
   for (let i = 0; i < c.skip % per; i++) cells.push('');
   arr.forEach(it => { for (let j = 0; j < c.copies; j++) cells.push(labelHtml(it, d)); });
-  let html = '';
+  let sheets = '';
   for (let i = 0; i < cells.length; i += per)
-    html += `<div class="sheet" style="width:${d.pw}mm;height:${d.ph}mm;padding:${c.margin}mm;gap:${c.gap}mm;grid-template-columns:repeat(${c.cols},${mm(d.w)});grid-template-rows:repeat(${c.rows},${mm(d.h)})">${cells.slice(i, i + per).map(x => x || '<div></div>').join('')}</div>`;
-  let ps = document.getElementById('pageStyle');
-  if (!ps) { ps = document.createElement('style'); ps.id = 'pageStyle'; document.head.appendChild(ps); }
-  ps.textContent = `@page{size:${d.pw}mm ${d.ph}mm;margin:0}`;
-  document.getElementById('printArea').innerHTML = html;
-  document.body.classList.add('printing');
-  const now = nowHuman(); arr.forEach(it => { printed[keyOf(it)] = now; }); LS.set('ti_printed', printed);
-  // the title becomes the file name when saving as PDF
-  printTitle = document.title; document.title = `Tablet Labels ${now.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' stickers'})`;
-  setTimeout(() => window.print(), 150);
+    sheets += `<div class="sheet" style="width:${d.pw}mm;height:${d.ph}mm;padding:${c.margin}mm;gap:${c.gap}mm;grid-template-columns:repeat(${c.cols},${mm(d.w)});grid-template-rows:repeat(${c.rows},${mm(d.h)})">${cells.slice(i, i + per).map(x => x || '<div></div>').join('')}</div>`;
+  const now = nowHuman(), pages = Math.ceil(cells.length / per);
+  const title = `Tablet Labels ${now.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' stickers'})`;
+  // the sticker styles are taken from this page, so the print view always matches the preview
+  const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch(e){ return []; } })
+    .filter(r => r.selectorText && /(^|[\s,])\.(label|sheet)\b/.test(r.selectorText) && !/labprev/.test(r.selectorText)).map(r => r.cssText).join('\n');
+  // printed from its own page: Android prints the page as it is when the print screen opens, so nothing else may be on it
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><style>
+@page{size:${d.pw}mm ${d.ph}mm;margin:0}
+html,body{margin:0;padding:0}
+${css}
+.label,.sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#0f2742;color:#fff;font:14px/1.4 system-ui,sans-serif}
+.bar b{flex:1;min-width:180px}.bar button{border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.bar .p{background:#2563eb;color:#fff}.bar .x{background:#e2e8f0;color:#0f172a}
+.bar small{display:block;color:#9fb3c8;font-weight:400}
+@media screen{body{background:#64748b}.pages{padding:14px 0}.sheet{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.35);zoom:var(--z,1)}}
+@media print{.bar{display:none}.pages{padding:0}.sheet{margin:0;box-shadow:none;zoom:1}}
+</style></head><body>
+<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'} · ${pages} page${pages === 1 ? '' : 's'} · ${esc(c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
+<button class="p" onclick="print()">Print</button><button class="x" onclick="window.close();history.back()">Close</button></div>
+<div class="pages">${sheets}</div>
+<script>
+function fit(){ var px = ${d.pw} * 96 / 25.4; document.documentElement.style.setProperty('--z', Math.min(1, (innerWidth - 16) / px)); }
+fit(); addEventListener('resize', fit);
+addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });
+<\/script></body></html>`;
+  arr.forEach(it => { printed[keyOf(it)] = now; }); LS.set('ti_printed', printed);
+  const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
+  const w = window.open(url, '_blank');
+  if (!w) location.href = url;   // pop-ups blocked: open the print view in this tab (Back returns to the app)
+  setTimeout(() => { if (current === 'labels') renderLabels(); else if (current === 'detail') renderDetail(); }, 300);
 }
-let printTitle = '';
-window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.getElementById('printArea').innerHTML = ''; if (printTitle) { document.title = printTitle; printTitle = ''; } if (current === 'labels') renderLabels(); });
 
 /* ---------------- scanner ---------------- */
 let scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
