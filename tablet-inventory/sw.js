@@ -1,5 +1,5 @@
 // Offline cache for Tablet Inventory. Bump VERSION when you upload new files.
-const VERSION = 'ti-v2.0.0';
+const VERSION = 'ti-v2.1.0';
 const CDN = ['https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
 const FILES = ['./', 'index.html', 'tag.html', 'manifest.webmanifest'].concat(CDN);
 self.addEventListener('install', e => {
