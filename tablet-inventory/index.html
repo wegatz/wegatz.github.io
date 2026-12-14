@@ -263,7 +263,6 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
         <div class="card-b">
           <div class="prog"><div class="t"><span>Physical count</span><b id="pCount"></b></div><div class="bar blue"><i id="bCount"></i></div></div>
           <div class="prog"><div class="t"><span>Functionality tested</span><b id="pTest"></b></div><div class="bar"><i id="bTest"></i></div></div>
-          <div class="prog"><div class="t"><span>Lock screen QR saved</span><b id="pLock"></b></div><div class="bar blue"><i id="bLock"></i></div></div>
         </div></div>
       <div class="card"><div class="card-h"><div><h2>By box</h2><p>Tap a box to see its tablets</p></div></div>
         <div id="boxTable"></div></div>
@@ -353,7 +352,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -451,7 +450,7 @@ function renderHome(){
     K('Defective', c.Defective, `${pct(c.Defective, tested)}% of tested`, '#b91c1c', 'Defective') +
     K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', '#94a3b8', 'untested');
   const P = (id, a2, b2) => { document.getElementById('p' + id).textContent = `${fmt(a2)} / ${fmt(b2)} · ${pct(a2, b2)}%`; document.getElementById('b' + id).style.width = pct(a2, b2) + '%'; };
-  P('Count', c.counted, c.total); P('Test', tested, c.total); P('Lock', c.lock, c.total);
+  P('Count', c.counted, c.total); P('Test', tested, c.total);
   const boxes = {};
   Object.values(items).forEach(it => { if (!it.boxNo) return; const o = boxes[it.boxNo] = boxes[it.boxNo] || {t:0, c:0, w:0, d:0};
     o.t++; if (it.counted === 'Yes') o.c++; const s = statusOf(it); if (s === 'Working') o.w++; if (s === 'Defective') o.d++; });
@@ -469,7 +468,6 @@ const FILTERS = [
   ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
   ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
   ['Working','Working', it => statusOf(it) === 'Working'], ['Defective','Defective', it => statusOf(it) === 'Defective'],
-  ['noLock','No lock screen QR', it => ['Working','Defective'].includes(statusOf(it)) && !it.lockQr],
   ['notInList','Not in master list', it => it.inMaster === 'No'], ['pending','Not synced', it => it._dirty]
 ];
 function sortItems(arr){ return arr.sort((a,b) => String(a.propertyNo||a.assetTag||a.serialNo).localeCompare(String(b.propertyNo||b.assetTag||b.serialNo), undefined, {numeric:true})); }
@@ -490,7 +488,7 @@ function renderList(){
       <button class="chk ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})" title="Mark as counted">${icon('check')}</button>
       <div class="m" onclick="openDetail(${jsArg(k)},true)"><b>${esc(it.propertyNo || it.serialNo || '—')}</b>
         <span>Asset ${esc(it.assetTag || '—')} · S/N ${esc(it.serialNo || '—')}${it.boxNo ? ' · Box ' + esc(it.boxNo) : ''}</span></div>
-      <div class="b">${it.inMaster === 'No' ? '<span class="badge new">Not in list</span>' : ''}${it.lockQr ? `<span class="badge qr" title="QR saved on lock screen">${icon('phone','width:13px;height:13px')}QR</span>` : ''}${statusBadge(statusOf(it))}${it._dirty ? '<span class="dirty" title="Not synced yet"></span>' : ''}</div>
+      <div class="b">${it.inMaster === 'No' ? '<span class="badge new">Not in list</span>' : ''}${it.lockQr ? `<span class="badge qr" title="QR saved on the tablet">${icon('phone','width:13px;height:13px')}QR</span>` : ''}${statusBadge(statusOf(it))}${it._dirty ? '<span class="dirty" title="Not synced yet"></span>' : ''}</div>
     </div>`; }).join('');
   document.getElementById('more').innerHTML = arr.length > listLimit
     ? `<button class="btn" style="margin-bottom:16px" onclick="listLimit+=300;renderList()">Show more (${fmt(arr.length - listLimit)} remaining)</button>`
@@ -571,7 +569,7 @@ function renderDetail(){
           <button class="toggle ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})"><span class="chk ${it.counted === 'Yes' ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
             <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ' · ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
         </div></div>
-        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on lock screen · ' + esc(it.lockQr) : 'Not yet saved on the lock screen'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Lock screen</span>` : ''}</div>
+        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet · ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
           <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
               <button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>
@@ -603,20 +601,20 @@ function openSendQr(){
   const it = items[detailKey]; if (!it) return;
   const s = statusOf(it);
   dlg(`<div class="dh"><h2>Save QR to tablet</h2><button class="x" onclick="closeDlg()">${icon('x')}</button></div><div class="db">
-    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the lock screen shows the correct status.</div></div>` : ''}
+    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved QR shows the correct status.</div></div>` : ''}
     <div style="display:grid;place-items:center"><div style="width:min(72vw,300px);aspect-ratio:1;border:1px solid var(--border);border-radius:12px;padding:8px">${qrSvg(tagUrl(it))}</div></div>
     <ol style="padding-left:20px;margin:16px 0 0;font-size:14px;line-height:1.7">
       <li>On tablet <b>${esc(it.propertyNo || it.serialNo)}</b>, scan this code with the Camera app and open the link (Wi-Fi required).</li>
-      <li>Tap <b>Save image</b>.</li>
-      <li>Gallery → open the image → ⋮ → <b>Set as wallpaper</b> → <b>Lock screen</b>.</li>
+      <li>The QR image downloads automatically to the tablet (Downloads / Gallery).</li>
+      <li>Optional: set it as the wallpaper.</li>
     </ol>
     <p class="muted small" style="margin-bottom:0">Confirming also marks <b>Rear camera</b> and <b>Wi-Fi</b> as Pass.</p></div>
-    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}Saved on lock screen</button></div>`);
+    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}QR saved on tablet</button></div>`);
 }
 function confirmLockQr(){
   const it = items[detailKey]; if (!it) return;
   it.lockQr = nowHuman(); it.t_camR = 'Pass'; it.t_wifi = 'Pass';
-  closeDlg(); afterTestChange(it); toast('Lock screen QR recorded', 'ok');
+  closeDlg(); afterTestChange(it); toast('QR saved on tablet', 'ok');
 }
 
 /* ---------------- add tablet ---------------- */
