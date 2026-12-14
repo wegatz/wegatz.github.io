@@ -150,6 +150,14 @@ textarea.field{min-height:74px;resize:vertical}
   <!-- HOME -->
   <section class="view on" id="v-home">
     <div id="homeBanner"></div>
+    <div class="card" id="listCard">
+      <h2>Tablet list</h2>
+      <p class="muted" id="listInfo" style="margin:0"></p>
+      <div class="actions" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn primary" id="btnSyncList" onclick="syncList()">⬇ Sync tablet list</button>
+        <label class="btn ghost">📄 Load list from CSV<input type="file" accept=".csv,.txt,.tsv" hidden onchange="importFile(this)"></label>
+      </div>
+    </div>
     <div class="grid stats" id="stats"></div>
     <div class="card" style="margin-top:14px">
       <h2>Progress</h2>
@@ -290,7 +298,7 @@ textarea.field{min-height:74px;resize:vertical}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 
 const TESTS = [
@@ -337,7 +345,7 @@ function computeStatus(it){
   return 'Incomplete';
 }
 
-function touch(it){ it.updatedAt = nowIso(); it.updatedBy = settings.name || ''; it._dirty = true; items[keyOf(it)] = it; persist(); scheduleSync(); }
+function touch(it){ it._import = false; it.updatedAt = nowIso(); it.updatedBy = settings.name || ''; it._dirty = true; items[keyOf(it)] = it; persist(); scheduleSync(); }
 
 /* ---------------- navigation ---------------- */
 let current = 'home', detailKey = null;
@@ -372,6 +380,9 @@ function renderHome(){
   if (!settings.url) b += `<div class="banner warn"><b>Wala pa naka-connect sa Google Sheet.</b> Ang data naa ra sa niining tablet. Adto sa <a href="#" onclick="go('settings');return false">Settings</a> para i-connect ug ma-share sa team.</div>`;
   if (!c.total) b += `<div class="banner info">Wala pay tablet list. I-import sa <a href="#" onclick="go('settings');return false">Settings → Import</a>, or i-paste sa Google Sheet "Tablets" tab then press Sync.</div>`;
   document.getElementById('homeBanner').innerHTML = b;
+  document.getElementById('listInfo').innerHTML = `<b>${c.total.toLocaleString()}</b> tablets niining device · ` +
+    (settings.url ? `List gikan sa Google Sheet: ${lastFull ? 'updated ' + new Date(lastFull).toLocaleString() : '<b>wala pa ma-sync</b>'}` : 'Walay Google Sheet — gamita ang CSV') +
+    (settings.url && c.pending ? ` · <span style="color:var(--warn)">${c.pending} wala pa ma-upload</span>` : '');
   const S = (n, l, cls, f) => `<div class="stat ${cls}" onclick="listFilter='${f}';go('list')"><b>${n}</b><span>${l}</span></div>`;
   document.getElementById('stats').innerHTML =
     S(c.total,'Total tablets','navy','all') + S(c.counted,'Counted (actual)','blue','counted') + S(c.total - c.counted,'Not yet counted','','notcounted') +
@@ -757,9 +768,14 @@ function parseDelimited(text){
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
 }
-function importText(text){
+async function importText(text){
   const rows = parseDelimited(text || '');
   if (!rows.length) { toast('Walay data', 'bad'); return; }
+  if (settings.url && settings.pin && navigator.onLine) {   // get the Sheet's list first, so only really new tablets are uploaded
+    toast('Checking Google Sheet list…');
+    while (syncing) await new Promise(r => setTimeout(r, 300));
+    serverTime = null; lastFull = 0; await sync(true);
+  }
   const h = rows[0].map(x => x.toLowerCase());
   const find = re => h.findIndex(x => re.test(x));
   let idx = {propertyNo: find(/prop/), assetTag: find(/asset|tag/), serialNo: find(/serial|s\/n|sn\b/), model: find(/model|brand|desc/), location: find(/locat|assign|office|custod/), boxNo: find(/box|container/)};
@@ -775,15 +791,16 @@ function importText(text){
       let ch = false;
       ['propertyNo','assetTag','serialNo','model','location','boxNo'].forEach(f => { if (n[f] && !ex[f]) { ex[f] = n[f]; ch = true; } });
       if (ex.inMaster !== 'Yes') { ex.inMaster = 'Yes'; ch = true; }
-      if (ch) { ex.updatedAt = nowIso(); ex.updatedBy = settings.name || ''; ex._dirty = true; updated++; }
+      if (ch) { if (!ex._dirty) ex._import = true; ex.updatedBy = settings.name || ''; ex._dirty = true; updated++; }
     } else {
-      items[k] = Object.assign(n, {inMaster: 'Yes', counted: '', status: 'Not Tested', updatedAt: nowIso(), updatedBy: settings.name || '', _dirty: true});
+      items[k] = Object.assign(n, {inMaster: 'Yes', updatedBy: settings.name || '', _dirty: true, _import: true});
       added++;
     }
   }
   persist(); scheduleSync();
-  toast(`Imported: ${added} new, ${updated} updated`, 'ok');
+  toast(`✓ CSV loaded: ${Object.keys(items).length.toLocaleString()} tablets (${added} new, ${updated} updated)`, 'ok');
   document.getElementById('impText').value = '';
+  if (current === 'home') renderHome();
 }
 function importFile(inp){ const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f); inp.value = ''; }
 function exportCsv(){
@@ -850,7 +867,22 @@ function updateSyncBtn(){
   b.className = p ? 'busy' : 'ok';
   t.textContent = p ? `${p} pending` : 'Synced ' + (lastSync ? new Date(lastSync).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '');
 }
-const strip = it => { const o = {}; FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); return o; };
+const IMPORT_FIELDS = ['propertyNo','assetTag','serialNo','model','location','boxNo','inMaster','updatedBy'];
+// list imports send only the tablet's identity, so they can never wipe counts or test results in the Sheet
+const strip = it => { const o = {}; if (it._import) { IMPORT_FIELDS.forEach(k => { if (it[k]) o[k] = it[k]; }); return o; }
+  FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); return o; };
+async function syncList(){
+  if (!settings.url || !settings.pin) { toast('Walay Google Sheet. Gamita ang "Load list from CSV".', 'bad'); return; }
+  if (!navigator.onLine) { toast('Offline — kinahanglan internet para sa Sync tablet list', 'bad'); return; }
+  const btn = document.getElementById('btnSyncList'); btn.disabled = true; btn.textContent = '⏳ Downloading…';
+  while (syncing) await new Promise(r => setTimeout(r, 300));
+  serverTime = null; lastFull = 0;
+  await sync(true);
+  btn.disabled = false; btn.textContent = '⬇ Sync tablet list';
+  if (syncState === 'ok') toast(`✓ ${Object.keys(items).length.toLocaleString()} tablets na-sync`, 'ok');
+  else toast('Sync failed: ' + (syncError || 'check internet / PIN'), 'bad');
+  if (current === 'home') renderHome();
+}
 async function sync(silent){
   if (!settings.url || !settings.pin) { if (!silent) { toast('I-set una ang Google Sheet URL ug PIN', 'bad'); go('settings'); } return; }
   if (syncing) return;
