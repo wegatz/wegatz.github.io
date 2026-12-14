@@ -388,7 +388,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.5.2';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -670,7 +670,9 @@ function saveAdd(){
   const it = {propertyNo:v('aP'), assetTag:normAsset(v('aA')), serialNo:v('aS'), model:v('aM'), location:v('aL'), inMaster:'No'};
   const k = keyOf(it);
   if (!k) { toast('Enter a serial no. or asset tag', 'bad'); return; }
-  if (items[k]) { closeDlg(); openDetail(k); toast('This tablet is already in the list'); return; }
+  const U = x => String(x || '').trim().toUpperCase();
+  const ex = items[k] || Object.values(items).find(o => ['serialNo','assetTag','propertyNo'].some(f => it[f] && U(o[f]) === U(it[f])));
+  if (ex) { closeDlg(); openDetail(keyOf(ex)); toast('This tablet is already in the list'); return; }
   it.status = 'Not Tested'; setCounted(it, true); closeDlg(); openDetail(k);
 }
 function dlg(html){ document.getElementById('dlgBody').innerHTML = html; document.getElementById('dlg').classList.add('on'); }
@@ -829,7 +831,10 @@ async function openScanner(mode){
   document.getElementById('scanModal').classList.add('on');
   const msg = document.getElementById('scanMsg'); msg.textContent = 'Starting camera…';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+    const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+    // closed while the camera was starting: turn it off instead of scanning in the background
+    if (!document.getElementById('scanModal').classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
+    clearTimeout(scanTimer); stream = s;
     const v = document.getElementById('vid'); v.srcObject = stream; await v.play();
     if ('BarcodeDetector' in window) {
       const want = ['qr_code','code_128','code_39','code_93','ean_13','ean_8','upc_a','data_matrix','itf','codabar'];
@@ -880,7 +885,7 @@ function onCode(text){
   const short = esc((String(text).split('\n').find(l => /Serial/i.test(l)) || String(text)).replace(/^Serial No:\s*/i, '').slice(0, 60));
   if (!it) {
     beep(false); toast('Not in the list: ' + String(text).slice(0, 40), 'bad');
-    log.insertAdjacentHTML('afterbegin', `<div><span class="bad">✗</span><span style="flex:1">Not in list: <b>${short}</b></span><button class="btn sm" onclick="closeScanner();openAdd(${jsArg(String(text).slice(0,80))})">Add</button></div>`);
+    log.insertAdjacentHTML('afterbegin', `<div><span class="bad">✗</span><span style="flex:1">Not in list: <b>${short}</b></span><button class="btn sm" onclick="closeScanner();openAdd(${jsArg(((String(text).match(/Serial No: *(.+)/i) || [])[1] || String(text)).trim().slice(0,80))})">Add</button></div>`);
     return;
   }
   beep(true);
@@ -1077,7 +1082,7 @@ async function sync(silent){
     serverTime = res.serverTime || serverTime; LS.set('ti_serverTime', serverTime);
     if (res.full) { lastFull = Date.now(); LS.set('ti_lastFull', lastFull); }
     syncState = 'ok'; syncError = '';
-    if (skipped.size && !silent) toast(`${skipped.size} tablet(s) were updated by a teammate`);
+    if (skipped.size) toast(`${skipped.size} tablet(s) were updated by a teammate`);
     if (Object.values(items).some(i => i._dirty)) scheduleSync();
   } catch (e) {
     syncState = 'err'; syncError = /PIN/.test(e.message) ? 'Wrong PIN' : 'Sync failed';
