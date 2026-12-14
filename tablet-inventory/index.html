@@ -197,11 +197,15 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 /* ---------- labels ---------- */
 .labprev{display:flex;flex-wrap:wrap;gap:10px;background:var(--neutral-weak);padding:16px;border-radius:10px}
 .labprev .label{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.label{width:var(--lw);height:var(--lh);border:0.3mm dashed #999;display:flex;gap:2mm;padding:1.6mm;overflow:hidden;color:#000;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
+.labprev .lw{display:flex;flex-direction:column;gap:4px}
+.labprev .lw>span{font-size:11.5px;color:var(--muted);padding-left:2px}
+.labprev .lw>span.p{color:var(--ok);font-weight:600}
+.label{width:var(--lw);height:var(--lh);border:0.3mm dashed #999;display:flex;flex-direction:column;gap:0.8mm;padding:1.6mm;overflow:hidden;color:#000;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
+.label .lh{font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.1;letter-spacing:-.01em}
+.label .lb{flex:1;min-height:0;display:flex;gap:2mm}
 .label .lq{height:100%;aspect-ratio:1/1;flex:none}
 .label .lq svg{width:100%;height:100%;display:block}
 .label .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;font-size:var(--fs);line-height:1.18}
-.label .lt .h{font-weight:800;font-size:calc(var(--fs) * 1.35);word-break:break-all}
 .label .lt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .label .lt .st{font-weight:800;border:0.4mm solid #000;border-radius:1mm;padding:0.4mm 1mm;text-align:center;font-size:calc(var(--fs) * 1.05)}
 .label .lt .st.Working{background:#000;color:#fff}
@@ -289,12 +293,15 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
       <button class="btn primary lg" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print labels</button></div>
     <div class="card"><div class="card-b form two">
       <label class="f">Tablets
-        <select class="field" id="labWhich" onchange="renderLabels()">
-          <option value="nolabel">Working — not yet printed</option>
+        <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labLimit=60;renderLabels()">
           <option value="Working">All working</option>
+          <option value="nolabel">Working — not yet printed</option>
+          <option value="Defective">Defective</option>
           <option value="counted">All counted</option>
           <option value="all">All tablets</option>
         </select></label>
+      <label class="f">Find
+        <input class="field" id="labQ" type="search" autocapitalize="characters" placeholder="Last 4 of serial, asset tag or box no." oninput="labLimit=60;renderLabels()"></label>
       <label class="f">Label size
         <select class="field" id="labSize" onchange="saveLabelSize();renderLabels()">
           <option value="50x25">50 × 25 mm</option>
@@ -304,7 +311,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
         </select></label>
     </div></div>
     <div class="card"><div class="card-h"><div><h2>Preview</h2><p id="labInfo"></p></div></div>
-      <div class="card-b"><div class="labprev" id="labPrev"></div></div></div>
+      <div class="card-b"><div class="labprev" id="labPrev"></div><div id="labMore" style="text-align:center"></div></div></div>
   </section>
 
   <!-- SETTINGS -->
@@ -352,7 +359,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -657,27 +664,38 @@ function qrSvg(text){
 function labelDims(){ const [w, h] = (settings.labelSize || '60x30').split('x').map(Number); return {w, h, fs: Math.max(1.9, Math.min(3.4, h / 11.5))}; }
 function saveLabelSize(){ settings.labelSize = document.getElementById('labSize').value; LS.set('ti_settings', settings); }
 function labelHtml(it){
-  const s = statusOf(it), date = (it.testedAt || '').slice(0, 10);
-  return `<div class="label"><div class="lq">${qrSvg(qrText(it))}</div><div class="lt">
-    <div class="h">${esc(it.propertyNo || it.assetTag || it.serialNo)}</div>
-    <div>Asset: ${esc(it.assetTag || '—')}</div><div>S/N: ${esc(it.serialNo || '—')}</div>
+  const s = statusOf(it), date = (it.testedAt || '').slice(0, 10), d = labelDims();
+  const title = String(it.propertyNo || it.assetTag || it.serialNo || '');
+  // full property no. on its own line, sized to fit the label width so it is never cut off
+  const hfs = Math.min(d.fs * 1.4, (d.w - 3.6) / (Math.max(title.length, 8) * 0.64));
+  return `<div class="label"><div class="lh" style="font-size:${hfs.toFixed(2)}mm">${esc(title)}</div><div class="lb"><div class="lq">${qrSvg(qrText(it))}</div><div class="lt">
+    <div>Asset: <b>${esc(it.assetTag || '—')}</b></div><div>S/N: <b>${esc(it.serialNo || '—')}</b></div>
     ${date ? `<div>Tested: ${esc(date)}</div>` : ''}
-    <div class="st ${s.replace(' ','')}">${s === 'Working' ? '✓ WORKING' : esc(s.toUpperCase())}</div></div></div>`;
+    <div class="st ${s.replace(' ','')}">${s === 'Working' ? '✓ WORKING' : esc(s.toUpperCase())}</div></div></div></div>`;
 }
+let labLimit = 60;
 function labelSet(){
   const which = document.getElementById('labWhich').value, all = sortItems(Object.values(items));
-  if (which === 'Working') return all.filter(it => statusOf(it) === 'Working');
-  if (which === 'nolabel') return all.filter(it => statusOf(it) === 'Working' && !printed[keyOf(it)]);
-  if (which === 'counted') return all.filter(it => it.counted === 'Yes');
-  return all;
+  const q = document.getElementById('labQ').value.trim().toUpperCase();
+  let set = all;
+  if (which === 'Working') set = all.filter(it => statusOf(it) === 'Working');
+  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Working' && !printed[keyOf(it)]);
+  if (which === 'Defective') set = all.filter(it => statusOf(it) === 'Defective');
+  if (which === 'counted') set = all.filter(it => it.counted === 'Yes');
+  if (q) set = set.filter(it => [it.serialNo, it.assetTag, it.propertyNo, it.boxNo].some(x => String(x || '').toUpperCase().includes(q)));
+  return set;
 }
 function applyLabelVars(el){ const d = labelDims(); el.style.setProperty('--lw', d.w + 'mm'); el.style.setProperty('--lh', d.h + 'mm'); el.style.setProperty('--fs', d.fs + 'mm'); }
 function renderLabels(){
   document.getElementById('labSize').value = settings.labelSize || '60x30';
-  const set = labelSet();
-  document.getElementById('labInfo').textContent = `${fmt(set.length)} label${set.length === 1 ? '' : 's'}${set.length > 12 ? ' · showing first 12' : ''}. Print at 100% scale (Actual size).`;
+  document.getElementById('labWhich').value = settings.labWhich || 'Working';
+  const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length;
+  document.getElementById('labInfo').textContent = `${fmt(set.length)} label${set.length === 1 ? '' : 's'} · ${fmt(nP)} printed on this device. Print at 100% scale (Actual size).`;
   const prev = document.getElementById('labPrev'); applyLabelVars(prev);
-  prev.innerHTML = set.slice(0, 12).map(labelHtml).join('') || '<span class="muted">No labels to print. Test tablets first.</span>';
+  prev.innerHTML = set.slice(0, labLimit).map(it => { const pd = printed[keyOf(it)];
+    return `<div class="lw">${labelHtml(it)}<span class="${pd ? 'p' : ''}">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'} · <a href="#" onclick="printLabels([items[${jsArg(keyOf(it))}]]);return false">Print this</a></span></div>`; }).join('')
+    || '<span class="muted">No labels match. Test tablets first or change the filter.</span>';
+  document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
 }
 function printSelected(){ const set = labelSet(); if (!set.length) { toast('No labels to print', 'bad'); return; } printLabels(set); }
 function printLabels(arr){
@@ -685,9 +703,12 @@ function printLabels(arr){
   pa.innerHTML = arr.map(labelHtml).join('');
   document.body.classList.add('printing');
   const d = nowHuman(); arr.forEach(it => { printed[keyOf(it)] = d; }); LS.set('ti_printed', printed);
+  // the title becomes the file name when saving as PDF
+  printTitle = document.title; document.title = `Tablet Labels ${d.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' labels'})`;
   setTimeout(() => window.print(), 150);
 }
-window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.getElementById('printArea').innerHTML = ''; if (current === 'labels') renderLabels(); });
+let printTitle = '';
+window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.getElementById('printArea').innerHTML = ''; if (printTitle) { document.title = printTitle; printTitle = ''; } if (current === 'labels') renderLabels(); });
 
 /* ---------------- scanner ---------------- */
 let scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
