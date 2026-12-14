@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2742">
-<title>My Tablet ID</title>
+<title>Tablet ID</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%2316324f%27/%3E%3Crect x=%277%27 y=%274%27 width=%2710%27 height=%2716%27 rx=%271.5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M9.5 12.5l2 2 3.5-4%27 fill=%27none%27 stroke=%27%234ade80%27 stroke-width=%271.8%27/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef2f6;color:#18212b}
-header{background:#0f2742;color:#fff;padding:14px 18px;font-weight:650;font-size:18px}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef2f6;color:#16202e}
+header{background:linear-gradient(180deg,#10356a,#0c2b55);color:#fff;padding:14px 18px;font-weight:650;font-size:1.1rem}
+header small{display:block;font-weight:500;font-size:.85rem;color:#b9c7d8}
 main{max-width:760px;margin:0 auto;padding:16px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.ok{background:#d9f5e2;color:#11823b;border-radius:12px;padding:12px 14px;font-weight:650;margin-bottom:14px}
-.warn{background:#fff1c7;color:#5d4300;border-radius:12px;padding:12px 14px;margin-bottom:14px}
-#prev{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#0d1f33;display:block}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-button,a.btn{border:0;border-radius:12px;padding:15px;font:inherit;font-weight:650;background:#0f2742;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
-button.ghost{background:#e8ecf0;color:#18212b}
-button.big{width:100%;margin-top:14px;padding:18px;font-size:18px;background:#15803d}
-ol{padding-left:22px;margin:6px 0}
-li{margin:6px 0}
-.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:15px}
-.kv span{color:#637083}
+.card{background:#fff;border:1px solid #dbe2ea;border-radius:10px;padding:16px;margin-bottom:14px}
+.ok{background:#e7f2ed;border:1px solid #c4e2d3;color:#225c43;border-radius:10px;padding:12px 14px;font-weight:600;margin-bottom:14px}
+#prev{width:100%;max-height:60vh;object-fit:contain;border-radius:8px;background:#0c2b55;display:block}
+button{border:0;border-radius:10px;padding:15px;font:inherit;font-weight:650;background:#0c2b55;color:#fff;cursor:pointer}
+button.big{width:100%;margin-top:14px;font-size:1.05rem}
+button:focus-visible{outline:2px solid #3b6ea5;outline-offset:2px}
+.muted{color:#576478;font-size:.93rem}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:.97rem}
+.kv span{color:#576478}
+.kv b{word-break:break-all}
+@media (max-width:420px){.kv{grid-template-columns:1fr;gap:0}.kv b{margin-bottom:8px}}
 </style>
 </head>
 <body>
-<header>📱 My Tablet ID</header>
+<header>Tablet ID<small>Philippine Statistics Authority – Cebu</small></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
@@ -64,40 +64,71 @@ function drawWallpaper(t){
   if (Math.max(W, H) < 1600) { const k = 1600 / Math.max(W, H); W = Math.round(W * k); H = Math.round(H * k); }
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#0f2742'); grd.addColorStop(1, '#0b1a2b');
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  // keep everything inside a centred square so it survives portrait/landscape cropping
+  const bg = g.createLinearGradient(0, 0, W * 0.3, H); bg.addColorStop(0, '#123a6e'); bg.addColorStop(1, '#081a33');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.6);
+  glow.addColorStop(0, 'rgba(110,150,210,.16)'); glow.addColorStop(1, 'rgba(110,150,210,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  // everything stays inside a centred square, so it survives portrait/landscape cropping
   const S = Math.min(W, H), ox = (W - S) / 2, oy = (H - S) / 2;
+  const F = 'Roboto, "Segoe UI", Arial, sans-serif';
+  const font = (w, px) => { g.font = `${w} ${Math.round(px)}px ${F}`; };
+  const fit = (txt, w, maxPx, weight) => { let px = maxPx; font(weight, px); while (px > 8 && g.measureText(txt).width > w) { px -= 1; font(weight, px); } return px; };
+
+  // the ID card, sized from its width
+  const cw = S * 0.74, u = cw / 100, pad = 5 * u;
+  const bandH = 10 * u, modelH = 7 * u, qs = 52 * u, cellH = 9.5 * u, stH = 9.5 * u;
+  const ch = pad + bandH + modelH + 4 * u + qs + 4.5 * u + cellH * 2 + 3 * u + stH + pad;
+  const noteH = 7 * u;
+  const cx0 = ox + (S - cw) / 2, cy0 = oy + (S - ch - noteH) / 2;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 6 * u; g.shadowOffsetY = 1.5 * u;
+  g.fillStyle = '#ffffff'; roundRect(g, cx0, cy0, cw, ch, 4 * u); g.fill(); g.restore();
+  const ix = cx0 + pad, iw = cw - 2 * pad, mid = cx0 + cw / 2;
+  let y = cy0 + pad;
+  // agency band
+  g.fillStyle = '#0c2b55'; roundRect(g, ix, y, iw, bandH, 1.6 * u); g.fill();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  fit('PHILIPPINE STATISTICS AUTHORITY – CEBU', iw - 6 * u, 4.6 * u, 700);
+  g.fillText('PHILIPPINE STATISTICS AUTHORITY – CEBU', mid, y + bandH / 2);
+  y += bandH;
+  // model
+  const model = String(t.m || 'SAMSUNG TABLETS GALAXY TAB+9').toUpperCase();
+  g.fillStyle = '#0c2b55'; fit(model, iw, 3.8 * u, 700); g.fillText(model, mid, y + modelH / 2 + 0.4 * u);
+  y += modelH + 4 * u;
+  // QR (the white card is its quiet zone)
   const q = qrcode(0, 'M'); q.addData(qrText(t), 'Byte'); q.make();
-  const n = q.getModuleCount();
-  const box = S * 0.46, cell = Math.floor(box / (n + 4)), qs = cell * (n + 4);
-  const qx = Math.round(ox + (S - qs) / 2), qy = Math.round(oy + S * 0.22);
-  g.fillStyle = '#fff'; roundRect(g, qx - cell, qy - cell, qs + cell * 2, qs + cell * 2, cell * 1.5); g.fill();
+  const n = q.getModuleCount(), cell = Math.floor(qs / n), qw = cell * n, qx = Math.round(mid - qw / 2), qy = Math.round(y + (qs - qw) / 2);
   g.fillStyle = '#000';
-  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(qx + (col + 2) * cell, qy + (r + 2) * cell, cell, cell);
-  const cx = ox + S / 2;
-  g.textAlign = 'center';
-  // agency banner and model (same design as the printed sticker)
-  const bw = S * 0.8, bh = S * 0.065, by = qy - S * 0.17;
-  g.fillStyle = '#ffffff'; roundRect(g, cx - bw / 2, by, bw, bh, bh * 0.2); g.fill();
-  g.fillStyle = '#0c2b55'; g.font = `700 ${Math.round(S * 0.031)}px Arial, sans-serif`;
-  g.fillText('PHILIPPINE STATISTICS AUTHORITY – CEBU', cx, by + bh * 0.68);
-  g.fillStyle = '#dbe5f1'; g.font = `700 ${Math.round(S * 0.026)}px Arial, sans-serif`;
-  g.fillText(String(t.m || 'SAMSUNG TABLETS GALAXY TAB+9').toUpperCase(), cx, qy - S * 0.045);
-  // details
-  let y = qy + qs + cell * 2 + S * 0.055;
-  const line = (cap, val) => { g.font = `600 ${Math.round(S * 0.02)}px Arial, sans-serif`; g.fillStyle = '#9fb3c8'; g.textAlign = 'right'; g.fillText(cap, cx - S * 0.015, y);
-    g.font = `700 ${Math.round(S * 0.027)}px Arial, sans-serif`; g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.fillText(val || '—', cx + S * 0.015, y); y += S * 0.042; };
-  line('PROPERTY #', t.p); line('ASSET TAG #', t.a); line('SERIAL #', t.s); line('CHECKED', (t.ta || '').slice(0, 10));
-  g.textAlign = 'center';
-  const st = (t.st || 'Not Tested'), working = st === 'Working';
-  y += S * 0.02;
-  g.font = `800 ${Math.round(S * 0.032)}px Arial, sans-serif`;
-  const label = working ? '✓ WORKING' : st === 'Defective' ? '✗ DEFECTIVE' : st.toUpperCase();
-  const tw = g.measureText(label).width + S * 0.08, th = S * 0.058;
-  g.fillStyle = working ? '#16a34a' : (st === 'Defective' ? '#c62828' : '#6b7684');
-  roundRect(g, cx - tw / 2, y - th * 0.68, tw, th, th / 2); g.fill();
-  g.fillStyle = '#fff'; g.fillText(label, cx, y);
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(qx + col * cell, qy + r * cell, cell, cell);
+  y += qs + 4.5 * u;
+  // details, 2 × 2
+  g.strokeStyle = '#dbe2ea'; g.lineWidth = Math.max(1, 0.25 * u);
+  g.beginPath(); g.moveTo(ix, y); g.lineTo(ix + iw, y); g.stroke();
+  const cells = [['Property no.', t.p], ['Asset tag no.', t.a], ['Serial no.', t.s], ['Checked', (t.ta || '').slice(0, 10)]];
+  const colW = iw / 2;
+  cells.forEach(([cap, val], i) => {
+    const x = ix + (i % 2) * colW + (i % 2 ? 3 * u : 0), yy = y + Math.floor(i / 2) * cellH, w = colW - 3 * u;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#6a7688'; font(500, 2.6 * u); g.fillText(cap, x, yy + 3.6 * u);
+    g.fillStyle = '#16202e'; fit(val || '—', w, 3.7 * u, 700); g.fillText(val || '—', x, yy + 7.8 * u);
+  });
+  g.beginPath(); g.moveTo(mid, y + 1.5 * u); g.lineTo(mid, y + cellH * 2 - 1.5 * u); g.stroke();
+  y += cellH * 2 + 3 * u;
+  // status bar
+  const st = t.st || 'Not Tested', ok = st === 'Working', bad = st === 'Defective';
+  g.fillStyle = ok ? '#2f7d5c' : bad ? '#b23b32' : '#6a7688'; roundRect(g, ix, y, iw, stH, 1.6 * u); g.fill();
+  const label = ok ? 'Working' : bad ? 'Defective' : st;
+  font(700, 4.4 * u); const lw = g.measureText(label).width, icon = 4.2 * u, gap = 2 * u, sx = mid - (lw + icon + gap) / 2, sy = y + stH / 2;
+  g.strokeStyle = '#fff'; g.lineWidth = 0.8 * u; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  if (ok) { g.moveTo(sx, sy); g.lineTo(sx + icon * 0.38, sy + icon * 0.38); g.lineTo(sx + icon, sy - icon * 0.4); }
+  else if (bad) { const h = icon * 0.42; g.moveTo(sx + icon / 2 - h, sy - h); g.lineTo(sx + icon / 2 + h, sy + h); g.moveTo(sx + icon / 2 + h, sy - h); g.lineTo(sx + icon / 2 - h, sy + h); }
+  else { g.moveTo(sx + icon * 0.1, sy); g.lineTo(sx + icon * 0.9, sy); }
+  g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, sx + icon + gap, sy + 0.2 * u);
+  // return note under the card
+  g.textAlign = 'center'; g.fillStyle = 'rgba(214,226,240,.78)';
+  const note = 'Government property. If found, please return to PSA Cebu.';
+  fit(note, cw, 3 * u, 500); g.fillText(note, mid, cy0 + ch + noteH * 0.62);
   return c;
 }
 function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -114,15 +145,14 @@ function render(){
   const canvas = drawWallpaper(tab);
   canvas.toBlob(b => { blob = b; document.getElementById('prev').src = URL.createObjectURL(b); if (m) saveImg(); }, 'image/png');   // opened from a scan: download right away
   app.innerHTML = `
-    ${m ? '<div class="ok">✓ Tablet ID saved. The QR image was downloaded to this tablet (Downloads / Gallery).</div>' : '<div class="ok">✓ Tablet ID stored on this tablet.</div>'}
+    ${m ? '<div class="ok">Tablet ID saved. The image was downloaded to Downloads and Gallery.</div>' : '<div class="ok">This tablet’s ID is stored here.</div>'}
     <div class="card">
       <img id="prev" alt="Lock screen QR">
-      <button class="big" onclick="saveImg()">⬇ ${m ? 'Download again' : 'Save image'}</button>
+      <button class="big" onclick="saveImg()">${m ? 'Download again' : 'Save image'}</button>
     </div>
     <div class="card">
-      <b>Done.</b> The image <b>${esc(fileName(tab))}</b> is in the tablet’s Downloads / Gallery.
-      <p style="margin:8px 0 0;color:#637083;font-size:14px">Optional: Settings → Wallpaper → choose this image to show it on the lock screen.</p>
-      <p style="color:#637083;font-size:14px;margin-bottom:0">Tip: bookmark this page. It shows this tablet’s QR code again, even offline.</p>
+      <b>Set it as the lock screen</b>
+      <p class="muted" style="margin:6px 0 0">Settings › Wallpaper › choose <b>${esc(fileName(tab))}</b>. Bookmark this page to show the ID again, even offline.</p>
     </div>
     <div class="card"><div class="kv">
       <span>Property No</span><b>${esc(tab.p || '—')}</b>
