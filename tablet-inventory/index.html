@@ -195,27 +195,43 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 @media (min-width:1000px){#toast{bottom:28px;left:calc(50% + var(--nav-w)/2)}}
 
 /* ---------- labels ---------- */
-.labprev{display:flex;flex-wrap:wrap;gap:10px;background:var(--neutral-weak);padding:16px;border-radius:10px}
-.labprev .label{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.labprev .lw{display:flex;flex-direction:column;gap:4px}
-.labprev .lw>span{font-size:11.5px;color:var(--muted);padding-left:2px}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+@media (max-width:760px){.lab-grid{grid-template-columns:1fr}}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets .chip{cursor:pointer}
+.sheetmini{background:#fff;border:1px solid #cbd5e1;box-shadow:var(--shadow);margin:0 auto;display:grid;box-sizing:border-box}
+.sheetmini i{background:#dbeafe;border:1px solid #93c5fd;border-radius:1px}
+.sheetmini i.s{background:#f1f5f9;border:1px dashed #cbd5e1}
+.sheetmini i.e{background:#fff;border:1px dashed #e2e8f0}
+.labprev{display:flex;flex-wrap:wrap;gap:12px;background:var(--neutral-weak);padding:16px;border-radius:10px}
+.labprev .lw{display:flex;flex-direction:column;gap:5px;position:relative}
+.labprev .label{box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer}
+.labprev .lw.sel .label{outline:2.5px solid var(--primary);outline-offset:2px}
+.labprev .lw>span{font-size:11.5px;color:var(--muted);padding-left:2px;display:flex;gap:6px;align-items:center}
 .labprev .lw>span.p{color:var(--ok);font-weight:600}
-.label{width:var(--lw);height:var(--lh);border:0.3mm dashed #999;display:flex;flex-direction:column;gap:0.8mm;padding:1.6mm;overflow:hidden;color:#000;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
-.label .lh{font-weight:800;white-space:nowrap;overflow:hidden;line-height:1.1;letter-spacing:-.01em}
-.label .lb{flex:1;min-height:0;display:flex;gap:2mm}
-.label .lq{height:100%;aspect-ratio:1/1;flex:none}
+.labprev .lw input{width:16px;height:16px;margin:0;accent-color:var(--primary)}
+.label{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#0b1b33;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
+.label.cut{border:0.2mm dashed #9aa5b4}
+.label .l-hd{background:#0c2b55;color:#fff;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:0.6mm;flex:none}
+.label .l-md{font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-bottom:0.25mm solid #0c2b55;flex:none;letter-spacing:.02em}
+.label .l-bd{display:flex;flex:none;min-height:0}
+.label .lq{flex:none}
 .label .lq svg{width:100%;height:100%;display:block}
-.label .lt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;font-size:var(--fs);line-height:1.18}
-.label .lt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.label .lt .st{font-weight:800;border:0.4mm solid #000;border-radius:1mm;padding:0.4mm 1mm;text-align:center;font-size:calc(var(--fs) * 1.05)}
-.label .lt .st.Working{background:#000;color:#fff}
+.label .l-fl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.label .l-fl div{display:flex;flex-direction:column;line-height:1.05;white-space:nowrap;overflow:hidden}
+.label .l-fl span{color:#4a5a70;font-weight:700;letter-spacing:.04em}
+.label .l-fl b{font-weight:800;color:#000}
+.label .l-st{flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.06em;border-radius:0.6mm;white-space:nowrap;border:0.35mm solid #0c2b55;color:#0c2b55}
+.label .l-st.Working{background:#0c2b55;color:#fff}
+.label .l-st.Defective{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
+.sheet{box-sizing:border-box;display:grid;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.sheet:last-child{page-break-after:auto;break-after:auto}
 #printArea{display:none}
 @media print{
-  @page{margin:7mm}
-  body{background:#fff}
+  body{background:#fff;margin:0}
   body.printing > *:not(#printArea){display:none!important}
-  body.printing #printArea{display:flex!important;flex-wrap:wrap;gap:2mm;align-content:flex-start}
-  .label{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printing #printArea{display:block!important}
+  .label,.sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
 </head>
@@ -289,28 +305,49 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 
   <!-- LABELS -->
   <section class="view" id="v-labels">
-    <div class="page-head"><div><h1>Labels</h1><p>Print QR stickers for tested tablets.</p></div>
-      <button class="btn primary lg" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print labels</button></div>
-    <div class="card"><div class="card-b form two">
-      <label class="f">Tablets
-        <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labLimit=60;renderLabels()">
-          <option value="Working">All working</option>
-          <option value="nolabel">Working — not yet printed</option>
-          <option value="Defective">Defective</option>
-          <option value="counted">All counted</option>
-          <option value="all">All tablets</option>
-        </select></label>
-      <label class="f">Find
-        <input class="field" id="labQ" type="search" autocapitalize="characters" placeholder="Last 4 of serial, asset tag or box no." oninput="labLimit=60;renderLabels()"></label>
-      <label class="f">Label size
-        <select class="field" id="labSize" onchange="saveLabelSize();renderLabels()">
-          <option value="50x25">50 × 25 mm</option>
-          <option value="60x30">60 × 30 mm</option>
-          <option value="70x40">70 × 40 mm</option>
-          <option value="90x50">90 × 50 mm</option>
-        </select></label>
-    </div></div>
-    <div class="card"><div class="card-h"><div><h2>Preview</h2><p id="labInfo"></p></div></div>
+    <div class="page-head"><div><h1>Labels</h1><p>Print QR property stickers. Labels stay here — reprint any time.</p></div>
+      <button class="btn primary lg" id="btnPrint" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print</button></div>
+    <div class="card"><div class="card-h"><div><h2>1 · Stickers to print</h2><p id="labInfo"></p></div></div>
+      <div class="card-b form two">
+        <label class="f">Tablets
+          <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labSel.clear();labLimit=60;renderLabels()">
+            <option value="Working">All working</option>
+            <option value="nolabel">Working — not yet printed</option>
+            <option value="Defective">Defective</option>
+            <option value="counted">All counted</option>
+            <option value="all">All tablets</option>
+          </select></label>
+        <label class="f">Find
+          <input class="field" id="labQ" type="search" autocapitalize="characters" placeholder="Last 4 of serial, asset tag or box no." oninput="labLimit=60;renderLabels()"></label>
+      </div>
+      <div class="card-b row" style="padding-top:0"><button class="btn sm" onclick="selectShown()">Select all shown</button><button class="btn sm" onclick="labSel.clear();renderLabels()">Clear selection</button>
+        <span class="muted small" id="selInfo"></span></div></div>
+    <div class="card"><div class="card-h"><div><h2>2 · Page setup</h2><p id="pageInfo"></p></div></div>
+      <div class="card-b lab-grid">
+        <div class="form">
+          <div class="form two">
+            <label class="f">Paper size
+              <select class="field" id="pPaper" onchange="readPage()">
+                <option value="A4">A4 (210 × 297 mm)</option>
+                <option value="Letter">Short / Letter (8.5 × 11 in)</option>
+                <option value="Long">Long (8.5 × 13 in)</option>
+                <option value="Legal">Legal (8.5 × 14 in)</option>
+              </select></label>
+            <label class="f">Copies of each sticker<input class="field" id="pCopies" type="number" min="1" max="10" onchange="readPage()"></label>
+          </div>
+          <div><div class="small muted" style="font-weight:600;margin-bottom:6px">Stickers per page</div><div class="presets" id="presets"></div></div>
+          <div class="form two">
+            <label class="f">Columns<input class="field" id="pCols" type="number" min="1" max="8" onchange="readPage()"></label>
+            <label class="f">Rows<input class="field" id="pRows" type="number" min="1" max="20" onchange="readPage()"></label>
+            <label class="f">Page margin (mm)<input class="field" id="pMargin" type="number" min="0" max="30" step="0.5" onchange="readPage()"></label>
+            <label class="f">Space between stickers (mm)<input class="field" id="pGap" type="number" min="0" max="15" step="0.5" onchange="readPage()"></label>
+            <label class="f">Skip positions on first page<input class="field" id="pSkip" type="number" min="0" onchange="readPage()" title="Use a partly used sticker sheet"></label>
+            <label class="f" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pCut" onchange="readPage()" style="width:18px;height:18px"> Print cut lines</span></label>
+          </div>
+        </div>
+        <div><div id="sheetMini"></div><p class="muted small" style="text-align:center;margin:8px 0 0" id="sheetInfo"></p></div>
+      </div></div>
+    <div class="card"><div class="card-h"><div><h2>3 · Preview</h2><p>Actual size. Tap a sticker to select it; nothing selected = print all shown in the list.</p></div></div>
       <div class="card-b"><div class="labprev" id="labPrev"></div><div id="labMore" style="text-align:center"></div></div></div>
   </section>
 
@@ -359,7 +396,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -392,6 +429,9 @@ let lastSync = LS.get('ti_lastSync', null);
 let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
 let syncState = 'off', syncError = '';
 function persist(){ LS.set('ti_items', items); }
+// asset tags carry six leading zeros (e.g. 000000327707); older data and imports without them are corrected
+const normAsset = v => { v = String(v == null ? '' : v).trim(); return /^\d{6}$/.test(v) ? '000000' + v : v; };
+Object.values(items).forEach(it => { it.assetTag = normAsset(it.assetTag); });
 
 const keyOf = o => String(o.serialNo || o.assetTag || o.propertyNo || '').trim().toUpperCase();
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -599,7 +639,7 @@ function allPass(){ const it = items[detailKey]; if (!it) return; TEST_KEYS.forE
 
 /* ---------------- lock screen QR ---------------- */
 function tagUrl(it){
-  const t = {p: it.propertyNo || '', a: it.assetTag || '', s: it.serialNo || '', m: it.model || '', b: it.boxNo || '', st: statusOf(it), ta: it.testedAt || '', tb: it.testedBy || ''};
+  const t = {p: it.propertyNo || '', a: it.assetTag || '', s: it.serialNo || '', m: it.model || DEFAULT_MODEL, b: it.boxNo || '', st: statusOf(it), ta: it.testedAt || '', tb: it.testedBy || ''};
   Object.keys(t).forEach(k => { if (!t[k]) delete t[k]; });
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(t)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return new URL('tag.html', location.href).href.split('#')[0] + '#d=' + b64;
@@ -635,7 +675,7 @@ function openAdd(prefill){
 }
 function saveAdd(){
   const v = id => document.getElementById(id).value.trim();
-  const it = {propertyNo:v('aP'), assetTag:v('aA'), serialNo:v('aS'), model:v('aM'), location:v('aL'), inMaster:'No'};
+  const it = {propertyNo:v('aP'), assetTag:normAsset(v('aA')), serialNo:v('aS'), model:v('aM'), location:v('aL'), inMaster:'No'};
   const k = keyOf(it);
   if (!k) { toast('Enter a serial no. or asset tag', 'bad'); return; }
   if (items[k]) { closeDlg(); openDetail(k); toast('This tablet is already in the list'); return; }
@@ -661,19 +701,39 @@ function qrSvg(text){
 }
 
 /* ---------------- labels ---------------- */
-function labelDims(){ const [w, h] = (settings.labelSize || '60x30').split('x').map(Number); return {w, h, fs: Math.max(1.9, Math.min(3.4, h / 11.5))}; }
-function saveLabelSize(){ settings.labelSize = document.getElementById('labSize').value; LS.set('ti_settings', settings); }
-function labelHtml(it){
-  const s = statusOf(it), date = (it.testedAt || '').slice(0, 10), d = labelDims();
-  const title = String(it.propertyNo || it.assetTag || it.serialNo || '');
-  // full property no. on its own line, sized to fit the label width so it is never cut off
-  const hfs = Math.min(d.fs * 1.4, (d.w - 3.6) / (Math.max(title.length, 8) * 0.64));
-  return `<div class="label"><div class="lh" style="font-size:${hfs.toFixed(2)}mm">${esc(title)}</div><div class="lb"><div class="lq">${qrSvg(qrText(it))}</div><div class="lt">
-    <div>Asset: <b>${esc(it.assetTag || '—')}</b></div><div>S/N: <b>${esc(it.serialNo || '—')}</b></div>
-    ${date ? `<div>Tested: ${esc(date)}</div>` : ''}
-    <div class="st ${s.replace(' ','')}">${s === 'Working' ? '✓ WORKING' : esc(s.toUpperCase())}</div></div></div></div>`;
+const AGENCY = 'PHILIPPINE STATISTICS AUTHORITY – CEBU';
+const DEFAULT_MODEL = 'SAMSUNG TABLETS GALAXY TAB+9';
+const PAPERS = {A4:[210, 297], Letter:[215.9, 279.4], Long:[215.9, 330.2], Legal:[215.9, 355.6]};
+const PRESETS = [[2,5],[2,6],[3,7],[3,8],[4,10]];
+const PAGE_DEFAULT = {paper:'A4', cols:3, rows:8, margin:8, gap:2, copies:1, skip:0, cut:true};
+function pageCfg(){ return Object.assign({}, PAGE_DEFAULT, settings.page || {}); }
+function labelDims(){
+  const c = pageCfg(), [pw, ph] = PAPERS[c.paper] || PAPERS.A4;
+  const w = (pw - 2 * c.margin - (c.cols - 1) * c.gap) / c.cols, h = (ph - 2 * c.margin - (c.rows - 1) * c.gap) / c.rows;
+  return {w: Math.max(w, 20), h: Math.max(h, 14), pw, ph, c};
+}
+const fitFs = (t, maxW, maxFs, k) => Math.max(0.8, Math.min(maxFs, maxW / (Math.max(String(t).length, 4) * (k || 0.6))));
+const mm = v => v.toFixed(2) + 'mm';
+function labelHtml(it, d){
+  d = d || labelDims();
+  const w = d.w, h = d.h, cut = pageCfg().cut;
+  const pad = Math.min(2.2, Math.max(1, h * 0.045)), iw = w - 2 * pad, ih = h - 2 * pad, g = Math.max(0.5, ih * 0.03);
+  const hdH = ih * 0.14, mdH = ih * 0.095, stH = ih * 0.14, bodyH = ih - hdH - mdH - stH - 3 * g;
+  const q = Math.min(bodyH, iw * 0.44), colW = iw - q - g * 1.6, rowH = bodyH / 4;
+  const s = statusOf(it), model = String(it.model || DEFAULT_MODEL).toUpperCase(), date = (it.testedAt || '').slice(0, 10);
+  const row = (cap, val) => { const cfs = Math.min(rowH * 0.3, 2.4), vfs = fitFs(val, colW, rowH * 0.5, 0.62);
+    return `<div><span style="font-size:${mm(cfs)}">${cap}</span><b style="font-size:${mm(vfs)}">${esc(val || '—')}</b></div>`; };
+  const st = s === 'Working' ? '✓ WORKING' : s === 'Defective' ? '✗ DEFECTIVE' : s === 'Incomplete' ? 'INCOMPLETE' : 'NOT YET CHECKED';
+  return `<div class="label${cut ? ' cut' : ''}" style="width:${mm(w)};height:${mm(h)};padding:${mm(pad)};gap:${mm(g)}">
+    <div class="l-hd" style="height:${mm(hdH)};font-size:${mm(fitFs(AGENCY, iw - 2, hdH * 0.6, 0.66))}">${AGENCY}</div>
+    <div class="l-md" style="height:${mm(mdH)};font-size:${mm(fitFs(model, iw, mdH * 0.72, 0.64))}">${esc(model)}</div>
+    <div class="l-bd" style="height:${mm(bodyH)};gap:${mm(g * 1.6)}"><div class="lq" style="width:${mm(q)};height:${mm(q)}">${qrSvg(qrText(it))}</div>
+      <div class="l-fl">${row('PROPERTY #', it.propertyNo)}${row('ASSET TAG #', it.assetTag)}${row('SERIAL #', it.serialNo)}${row('CHECKED', date || '—')}</div></div>
+    <div class="l-st ${s.replace(' ','')}" style="height:${mm(stH)};font-size:${mm(fitFs(st, iw, stH * 0.62, 0.72))}">${st}</div>
+  </div>`;
 }
 let labLimit = 60;
+const labSel = new Set();
 function labelSet(){
   const which = document.getElementById('labWhich').value, all = sortItems(Object.values(items));
   const q = document.getElementById('labQ').value.trim().toUpperCase();
@@ -685,26 +745,56 @@ function labelSet(){
   if (q) set = set.filter(it => [it.serialNo, it.assetTag, it.propertyNo, it.boxNo].some(x => String(x || '').toUpperCase().includes(q)));
   return set;
 }
-function applyLabelVars(el){ const d = labelDims(); el.style.setProperty('--lw', d.w + 'mm'); el.style.setProperty('--lh', d.h + 'mm'); el.style.setProperty('--fs', d.fs + 'mm'); }
+function toPrint(){ const set = labelSet(); return labSel.size ? sortItems(Object.values(items).filter(it => labSel.has(keyOf(it)))) : set; }
+function selectShown(){ labelSet().forEach(it => labSel.add(keyOf(it))); renderLabels(); }
+function toggleSel(k){ labSel.has(k) ? labSel.delete(k) : labSel.add(k); renderLabels(); }
+function readPage(){
+  const n = (id, lo, hi, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : Math.min(hi, Math.max(lo, v)); };
+  settings.page = {paper: document.getElementById('pPaper').value, cols: Math.round(n('pCols', 1, 8, 3)), rows: Math.round(n('pRows', 1, 20, 8)),
+    margin: n('pMargin', 0, 30, 8), gap: n('pGap', 0, 15, 2), copies: Math.round(n('pCopies', 1, 10, 1)), skip: Math.round(n('pSkip', 0, 159, 0)), cut: document.getElementById('pCut').checked};
+  LS.set('ti_settings', settings); renderLabels();
+}
+function setPreset(c, r){ settings.page = Object.assign(pageCfg(), {cols: c, rows: r}); LS.set('ti_settings', settings); renderLabels(); }
 function renderLabels(){
-  document.getElementById('labSize').value = settings.labelSize || '60x30';
+  const d = labelDims(), c = d.c, per = c.cols * c.rows;
   document.getElementById('labWhich').value = settings.labWhich || 'Working';
-  const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length;
-  document.getElementById('labInfo').textContent = `${fmt(set.length)} label${set.length === 1 ? '' : 's'} · ${fmt(nP)} printed on this device. Print at 100% scale (Actual size).`;
-  const prev = document.getElementById('labPrev'); applyLabelVars(prev);
-  prev.innerHTML = set.slice(0, labLimit).map(it => { const pd = printed[keyOf(it)];
-    return `<div class="lw">${labelHtml(it)}<span class="${pd ? 'p' : ''}">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'} · <a href="#" onclick="printLabels([items[${jsArg(keyOf(it))}]]);return false">Print this</a></span></div>`; }).join('')
-    || '<span class="muted">No labels match. Test tablets first or change the filter.</span>';
+  document.getElementById('pPaper').value = c.paper; document.getElementById('pCols').value = c.cols; document.getElementById('pRows').value = c.rows;
+  document.getElementById('pMargin').value = c.margin; document.getElementById('pGap').value = c.gap; document.getElementById('pCopies').value = c.copies;
+  document.getElementById('pSkip').value = c.skip; document.getElementById('pCut').checked = c.cut;
+  document.getElementById('presets').innerHTML = PRESETS.map(([pc, pr]) => `<button class="chip ${pc === c.cols && pr === c.rows ? 'on' : ''}" onclick="setPreset(${pc},${pr})">${pc} × ${pr} <small>${pc * pr}</small></button>`).join('');
+  const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length, list = toPrint();
+  const total = list.length * c.copies, pages = total ? Math.ceil((total + (c.skip % per)) / per) : 0;
+  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list · ${fmt(nP)} printed on this device`;
+  document.getElementById('selInfo').textContent = labSel.size ? `${fmt(labSel.size)} selected — only these will print` : 'Nothing selected — all in the list will print';
+  document.getElementById('pageInfo').textContent = `Each sticker ${d.w.toFixed(1)} × ${d.h.toFixed(1)} mm · ${per} per page`;
+  document.getElementById('sheetInfo').textContent = total ? `${fmt(total)} sticker${total === 1 ? '' : 's'} · ${pages} page${pages === 1 ? '' : 's'}` : 'Nothing to print';
+  document.getElementById('btnPrint').innerHTML = `${icon('print')}Print ${total ? fmt(total) + ' sticker' + (total === 1 ? '' : 's') : ''}`;
+  // page thumbnail
+  const sc = 190 / d.pw, first = Math.min(per - (c.skip % per), total);
+  document.getElementById('sheetMini').innerHTML = `<div class="sheetmini" style="width:${d.pw * sc}px;height:${d.ph * sc}px;padding:${c.margin * sc}px;gap:${c.gap * sc}px;grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.rows},1fr)">${
+    Array.from({length: per}, (_, i) => `<i class="${i < c.skip % per ? 's' : i < c.skip % per + first ? '' : 'e'}"></i>`).join('')}</div>`;
+  const prev = document.getElementById('labPrev');
+  prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printed[k], on = labSel.has(k);
+    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'} · <a href="#" onclick="printLabels([items[${jsArg(k)}]]);return false">Print this</a></span></div>`; }).join('')
+    || '<span class="muted">No stickers match. Test tablets first or change the filter.</span>';
   document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
 }
-function printSelected(){ const set = labelSet(); if (!set.length) { toast('No labels to print', 'bad'); return; } printLabels(set); }
+function printSelected(){ const list = toPrint(); if (!list.length) { toast('No stickers to print', 'bad'); return; } printLabels(list); }
 function printLabels(arr){
-  const pa = document.getElementById('printArea'); applyLabelVars(pa);
-  pa.innerHTML = arr.map(labelHtml).join('');
+  const d = labelDims(), c = d.c, per = c.cols * c.rows, cells = [];
+  for (let i = 0; i < c.skip % per; i++) cells.push('');
+  arr.forEach(it => { for (let j = 0; j < c.copies; j++) cells.push(labelHtml(it, d)); });
+  let html = '';
+  for (let i = 0; i < cells.length; i += per)
+    html += `<div class="sheet" style="width:${d.pw}mm;height:${d.ph}mm;padding:${c.margin}mm;gap:${c.gap}mm;grid-template-columns:repeat(${c.cols},${mm(d.w)});grid-template-rows:repeat(${c.rows},${mm(d.h)})">${cells.slice(i, i + per).map(x => x || '<div></div>').join('')}</div>`;
+  let ps = document.getElementById('pageStyle');
+  if (!ps) { ps = document.createElement('style'); ps.id = 'pageStyle'; document.head.appendChild(ps); }
+  ps.textContent = `@page{size:${d.pw}mm ${d.ph}mm;margin:0}`;
+  document.getElementById('printArea').innerHTML = html;
   document.body.classList.add('printing');
-  const d = nowHuman(); arr.forEach(it => { printed[keyOf(it)] = d; }); LS.set('ti_printed', printed);
+  const now = nowHuman(); arr.forEach(it => { printed[keyOf(it)] = now; }); LS.set('ti_printed', printed);
   // the title becomes the file name when saving as PDF
-  printTitle = document.title; document.title = `Tablet Labels ${d.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' labels'})`;
+  printTitle = document.title; document.title = `Tablet Labels ${now.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' stickers'})`;
   setTimeout(() => window.print(), 150);
 }
 let printTitle = '';
@@ -827,7 +917,7 @@ async function importText(text){
   let added = 0, updated = 0;
   for (let r = start; r < rows.length; r++) {
     const g = k => idx[k] >= 0 ? String(rows[r][idx[k]] || '').trim() : '';
-    const n = {propertyNo: g('propertyNo'), assetTag: g('assetTag'), serialNo: g('serialNo'), model: g('model'), location: g('location'), boxNo: g('boxNo')};
+    const n = {propertyNo: g('propertyNo'), assetTag: normAsset(g('assetTag')), serialNo: g('serialNo'), model: g('model'), location: g('location'), boxNo: g('boxNo')};
     const k = keyOf(n); if (!k) continue;
     const ex = items[k];
     if (ex) {
@@ -925,7 +1015,7 @@ function updateSyncBtn(){
 const IMPORT_FIELDS = ['propertyNo','assetTag','serialNo','model','location','boxNo','inMaster','updatedBy'];
 // imported list rows send only the tablet's identity, so they can never overwrite counts or test results in the Sheet
 const strip = it => { const o = {}; if (it._import) { IMPORT_FIELDS.forEach(k => { if (it[k]) o[k] = it[k]; }); return o; }
-  FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); return o; };
+  FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); if (o.assetTag) o.assetTag = normAsset(o.assetTag); return o; };
 async function refreshList(){
   if (!settings.url || !settings.pin) { askName(); return; }
   if (!navigator.onLine) { toast('No internet connection', 'bad'); return; }
@@ -965,7 +1055,7 @@ async function sync(silent){
       const k = keyOf(row); if (!k) return;
       const loc = items[k];
       if (loc && loc._dirty && !skipped.has(k) && loc.updatedAt !== sentStamp[k]) next[k] = loc;   // changed while syncing: keep and send next time
-      else next[k] = Object.assign({}, row, {_dirty: false});
+      else next[k] = Object.assign({}, row, {assetTag: normAsset(row.assetTag), _dirty: false});
     });
     Object.values(items).forEach(it => { const k = keyOf(it); if (!next[k] && it._dirty && it.updatedAt !== sentStamp[k]) next[k] = it; });
     if (!res.full) Object.keys(sentStamp).forEach(k => { if (next[k] && next[k]._dirty && next[k].updatedAt === sentStamp[k] && !skipped.has(k)) next[k] = Object.assign({}, next[k], {_dirty: false}); });
@@ -998,7 +1088,6 @@ function toast(msg, cls){ const t = document.getElementById('toast'); t.textCont
 
 /* ---------------- start ---------------- */
 readSetupHash();
-document.getElementById('labSize').value = settings.labelSize || '60x30';
 go('home'); updateSyncBtn(); updateWho();
 if (!settings.name || !settings.pin) askName(); else sync(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
