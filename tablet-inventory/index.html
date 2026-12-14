@@ -103,7 +103,8 @@ label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
 /* ---------- dashboard ---------- */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .kpis .kpi:first-child{grid-column:1/-1}
-@media (min-width:700px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:auto}}
+@media (min-width:700px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:span 2}}
+@media (min-width:1200px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:auto}}
 .kpi{border:0;border-radius:10px;padding:16px 18px;cursor:pointer;text-align:left;color:#fff}
 .kpi:hover{filter:brightness(.94)}
 .kpi .l{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.92);font-size:0.867rem;font-weight:600}
@@ -160,6 +161,12 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .qf-res button:hover,.qf-res button.hl{background:var(--primary-weak)}
 .qf-res b{font-weight:600}.qf-res span{color:var(--muted);font-size:0.867rem}.qf-res mark{background:#f6e2b3;border-radius:3px;padding:0 1px;color:inherit}
 .qf-res .none{padding:12px 14px;color:var(--muted);font-size:0.933rem}
+.who-card{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px 10px 10px}
+.who-card .av{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1rem;flex:none;letter-spacing:.02em}
+.who-card .who-t{min-width:0;flex:1}
+.who-card small{display:block;color:var(--muted);font-size:0.8rem;line-height:1.2}
+.who-card b{display:block;font-size:1.1rem;font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-card.none b{color:var(--warn)}
 .actionbar{display:flex;gap:12px;align-items:flex-end;padding:16px 20px}
 .actionbar label.f{flex:1;min-width:0}
 .actionbar .btn{min-height:48px}
@@ -240,7 +247,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
   .brand{font-size:1rem}
   .sync{padding:6px 10px;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
   .page-head{align-items:stretch}
-  .page-head>.btn{width:100%}
+  .page-head>.btn,.page-head>.who-card{width:100%}
   .card-h,.card-b{padding-left:16px;padding-right:16px}
   .detail-bar .qf{order:3;flex-basis:100%}
   .detail-bar .btn.primary{margin-left:auto}
@@ -321,7 +328,9 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <main>
   <!-- DASHBOARD -->
   <section class="view on" id="v-home">
-    <div class="page-head"><div><h1>Dashboard</h1><p id="homeSub"></p></div></div>
+    <div class="page-head"><div><h1>Dashboard</h1><p id="homeSub"></p></div>
+      <div class="who-card"><span class="av" id="homeAv"></span><div class="who-t"><small>Inventory by</small><b id="homeWho"></b></div>
+        <button class="btn sm" onclick="go('settings');setTimeout(() => document.getElementById('sName').focus(), 50)">Change</button></div></div>
     <div id="homeAlert"></div>
     <div class="card actionbar">
       <label class="f" for="qfHome">Find a tablet by the last 4 characters of its serial no. or asset tag
@@ -445,9 +454,9 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.13.0';
+const APP_VERSION = '2.14.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
-qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
 
 const TESTS = [
@@ -680,7 +689,7 @@ function renderDetail(){
 function setField(f, v){ const it = items[detailKey]; if (!it) return; it[f] = v.trim(); touch(it); }
 function afterTestChange(it){
   it.status = computeStatus(it);
-  it.testedBy = settings.name || ''; it.testedAt = nowHuman();
+  if (it.status === 'Not Tested') { it.testedBy = ''; it.testedAt = ''; } else { it.testedBy = settings.name || ''; it.testedAt = nowHuman(); }
   if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
   touch(it); renderDetail();
   if (it.status === 'Working') toast('Marked as Working', 'ok');
@@ -749,6 +758,7 @@ function qrText(it){
   ].filter(Boolean).join('\n');
 }
 function qrSvg(text){
+  if (!window.qrcode) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#eef2f8"/><text x="50" y="46" font-size="9" text-anchor="middle" fill="#56637a">QR not loaded</text><text x="50" y="60" font-size="8" text-anchor="middle" fill="#56637a">connect once</text></svg>';
   const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
   const n = q.getModuleCount(), m = 2; let d = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m},${r + m}h1v1h-1z`;
@@ -877,7 +887,7 @@ addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); })
 }
 
 /* ---------------- scanner ---------------- */
-let scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
+let scanGen = 0, scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
 function setScanMode(m){
   scanMode = m;
   document.getElementById('mCount').classList.toggle('on', m === 'count');
@@ -891,27 +901,28 @@ async function openScanner(mode){
   document.getElementById('scanLog').innerHTML = '';
   document.getElementById('scanModal').classList.add('on');
   const msg = document.getElementById('scanMsg'); msg.textContent = 'Starting camera…';
+  const gen = ++scanGen;   // a newer open or a close makes this one stale
   try {
     const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
     // closed while the camera was starting: turn it off instead of scanning in the background
-    if (!document.getElementById('scanModal').classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
-    clearTimeout(scanTimer); stream = s;
+    if (gen !== scanGen || !document.getElementById('scanModal').classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
+    clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = s;
     const v = document.getElementById('vid'); v.srcObject = stream; await v.play();
     if ('BarcodeDetector' in window) {
       const want = ['qr_code','code_128','code_39','code_93','ean_13','ean_8','upc_a','data_matrix','itf','codabar'];
       let fmts = want; try { const sup = await BarcodeDetector.getSupportedFormats(); fmts = want.filter(f => sup.includes(f)); } catch(e){}
       detector = new BarcodeDetector({formats: fmts.length ? fmts : ['qr_code']});
     } else { detector = null; await loadJsQR(); }
-    setScanMode(scanMode); scanLoop();
-  } catch (e) { msg.textContent = 'Camera unavailable (' + (e.name || e.message) + '). Type the code below.'; }
+    setScanMode(scanMode); scanLoop(gen);
+  } catch (e) { if (gen === scanGen) msg.textContent = 'Camera unavailable (' + ((e && (e.name || e.message)) || 'scanner not loaded') + '). Type the code below.'; }
 }
 function loadJsQR(){
   if (jsqrLoaded) return Promise.resolve();
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = () => { jsqrLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
 }
 const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
-async function scanLoop(){
-  const v = document.getElementById('vid'); if (!stream) return;
+async function scanLoop(gen){
+  const v = document.getElementById('vid'); if (!stream || gen !== scanGen) return;
   try {
     if (v.readyState >= 2) {
       let code = null;
@@ -921,16 +932,16 @@ async function scanLoop(){
       if (code) onCode(code);
     }
   } catch (e) {}
-  scanTimer = setTimeout(scanLoop, 220);
+  if (gen === scanGen) scanTimer = setTimeout(() => scanLoop(gen), 220);
 }
 function closeScanner(){
-  clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  scanGen++; clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
   document.getElementById('scanModal').classList.remove('on'); refresh();
 }
 function manualScan(){ const i = document.getElementById('manualCode'), v = i.value.trim(); if (v) { lastCode = ''; onCode(v); i.value = ''; } }
 function findByCode(text){
   const t = String(text).trim();
-  const m = t.match(/Serial No:\s*(.+)/i), ma = t.match(/Asset Tag(?: No)?:\s*(.+)/i), mp = t.match(/Property No:\s*(.+)/i);
+  const m = t.match(/Serial No:[ \t]*(.+)/i), ma = t.match(/Asset Tag(?: No)?:[ \t]*(.+)/i), mp = t.match(/Property No:[ \t]*(.+)/i);
   const cands = [m && m[1], ma && ma[1], mp && mp[1], t].filter(Boolean).map(x => x.trim().toUpperCase());
   for (const c of cands) {
     if (items[c]) return items[c];
@@ -1056,7 +1067,14 @@ function readSetupHash(){
   try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); settings.url = o.u || SHEET_URL; settings.pin = o.p || ''; LS.set('ti_settings', settings); toast('Connected to the team Google Sheet', 'ok'); } catch(e){}
   history.replaceState(null, '', location.pathname);
 }
-function updateWho(){ document.getElementById('whoami').textContent = settings.name || ''; }
+function updateWho(){
+  const n = settings.name || '';
+  document.getElementById('whoami').textContent = n;
+  // dashboard card: who is doing the inventory on this device
+  document.getElementById('homeAv').textContent = n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+  document.getElementById('homeWho').textContent = n || 'Name not set';
+  document.querySelector('.who-card').classList.toggle('none', !n);
+}
 function askName(err){
   dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form">
     <p class="muted" style="margin:0">Set up this device once. Your name is recorded on every count and test.</p>
@@ -1158,7 +1176,7 @@ async function sync(silent){
 }
 window.addEventListener('online', () => sync(true));
 window.addEventListener('offline', updateSyncBtn);
-setInterval(() => { if (document.visibilityState === 'visible' && !document.activeElement.matches('input,textarea,select')) sync(true); }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.matches('input,textarea,select'))) sync(true); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(true); });
 
 /* ---------------- toast ---------------- */
@@ -1167,7 +1185,8 @@ function toast(msg, cls){ const t = document.getElementById('toast'); t.textCont
 
 /* ---------------- full screen / hard to close ---------------- */
 // browsers allow full screen only from a tap, so every tap re-enters it if it was left
-document.addEventListener('pointerdown', () => {
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
   const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
   if (fs && !(document.fullscreenElement || document.webkitFullscreenElement)) try { const p = fs.call(el); if (p && p.catch) p.catch(() => {}); } catch(e){}
 }, true);
