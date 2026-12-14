@@ -9,9 +9,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%230f2742%27/%3E%3Crect x=%277%27 y=%274%27 width=%2710%27 height=%2716%27 rx=%271.5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M9.5 12.5l2 2 3.5-4%27 fill=%27none%27 stroke=%27%2334d399%27 stroke-width=%271.8%27/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#eef1f4; --surface:#fff; --border:#d6dde6; --text:#17212f; --muted:#556274; --faint:#7d8898;
-  --brand:#0c2b55; --primary:#0c2b55; --primary-hover:#163d70; --primary-weak:#e6edf6;
-  --ok:#1d6b45; --ok-weak:#e7f3ec; --bad:#a8251c; --bad-weak:#fbeceb; --warn:#8a5300; --warn-weak:#fdf3e1; --neutral-weak:#edf0f3;
+  /* navy from the printed sticker; steel blue for progress; muted status colours */
+  --bg:#eef2f6; --surface:#fff; --border:#dbe2ea; --text:#16202e; --muted:#576478; --faint:#8590a0;
+  --brand:#0c2b55; --primary:#0c2b55; --primary-hover:#17407a; --primary-weak:#e8eef7; --accent:#3b6ea5;
+  --ok:#2f7d5c; --ok-weak:#e7f2ed; --bad:#b23b32; --bad-weak:#fbecea; --warn:#a0660a; --warn-weak:#fcf3e3; --neutral-weak:#eef1f5;
   --radius:8px; --shadow:none;
   --nav-w:220px;
 }
@@ -25,7 +26,7 @@ button{cursor:pointer}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- shell ---------- */
-.topbar{position:sticky;top:0;z-index:30;height:60px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;padding-top:env(safe-area-inset-top)}
+.topbar{position:sticky;top:0;z-index:30;height:60px;background:linear-gradient(180deg,#10356a,var(--brand));color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;padding-top:env(safe-area-inset-top)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.133rem;letter-spacing:.1px;flex:1;min-width:0}
 .brand small{font-weight:500;color:#9fb3c8;font-size:0.867rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:6px 14px 6px 12px;font-size:0.867rem;font-weight:550;white-space:nowrap}
@@ -64,7 +65,7 @@ main{padding:24px;max-width:1240px;margin:0 auto}
 .card-b{padding:20px}
 .muted{color:var(--muted)} .small{font-size:0.867rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 16px;font-weight:600;font-size:0.933rem;min-height:42px;white-space:nowrap}
-.btn:hover{background:#f8fafc}
+.btn:hover{background:#f5f8fb}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.primary:hover{background:var(--primary-hover)}
 .btn.success{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn.danger{color:var(--bad)}
@@ -75,15 +76,15 @@ main{padding:24px;max-width:1240px;margin:0 auto}
 .field{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;outline:none}
 .field:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(12,43,85,.15)}
 textarea.field{min-height:84px;resize:vertical}
-label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#334155}
+label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
 .form{display:grid;gap:16px}
 .form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 .alert{display:flex;gap:12px;align-items:center;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:0.933rem;border:1px solid}
-.alert.warn{background:var(--warn-weak);border-color:#fde68a;color:#78350f}
+.alert.warn{background:var(--warn-weak);border-color:#f0d9a8;color:#6e4705}
 .alert .grow{flex:1}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:0.867rem;font-weight:650;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--neutral-weak);color:#475569}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:0.867rem;font-weight:650;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--neutral-weak);color:#4a5668}
 .badge.Working{background:var(--ok-weak);color:var(--ok)}.badge.Defective{background:var(--bad-weak);color:var(--bad)}.badge.Incomplete{background:var(--warn-weak);color:var(--warn)}
-.badge.new{background:#f5f3ff;color:#6d28d9}.badge.qr{background:var(--primary-weak);color:var(--primary)}
+.badge.new{background:#efedf8;color:#584a94}.badge.qr{background:var(--primary-weak);color:var(--primary)}
 .empty{padding:48px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--text);font-size:1.067rem;margin-bottom:4px}
 
@@ -104,13 +105,13 @@ label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#334155}
 .prog .t b{font-weight:600}
 .bar{height:8px;background:var(--neutral-weak);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
-.bar.blue i{background:var(--primary)}
+.bar.blue i{background:var(--accent)}
 table.t{width:100%;border-collapse:collapse;font-size:0.933rem}
-table.t th{text-align:left;font-weight:600;color:var(--muted);font-size:0.867rem;padding:10px 14px;white-space:nowrap;border-bottom:1px solid var(--border);background:#f8fafc}
+table.t th{text-align:left;font-weight:600;color:var(--muted);font-size:0.867rem;padding:10px 14px;white-space:nowrap;border-bottom:1px solid var(--border);background:#f5f8fb}
 table.t td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
 table.t tr:last-child td{border-bottom:0}
-table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
-.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
+.num,table.t .num{text-align:right;font-variant-numeric:tabular-nums}
 .kpi .v,.prog b{font-variant-numeric:tabular-nums}
 
 /* ---------- tablets ---------- */
@@ -119,7 +120,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint)}
 .search input{padding-left:40px;min-height:42px}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
-.chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-size:0.867rem;font-weight:550;color:#334155;white-space:nowrap}
+.chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-size:0.867rem;font-weight:550;color:#2c3a4d;white-space:nowrap}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .chip small{color:var(--faint);margin-left:4px;font-weight:600}.chip.on small{color:#b9c7d8}
 .rows .r{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border)}
@@ -130,7 +131,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .rows .r .b{display:flex;gap:6px;align-items:center}
 .chk{width:40px;height:40px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;display:grid;place-items:center;flex:none;color:transparent}
 .chk.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.dirty{width:8px;height:8px;border-radius:50%;background:#f59e0b;flex:none}
+.dirty{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
 
 /* ---------- quick find ---------- */
 .qf{position:relative}
@@ -142,19 +143,19 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .qf-res button{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);background:#fff;padding:11px 14px;text-align:left}
 .qf-res button:last-child{border-bottom:0}
 .qf-res button:hover,.qf-res button.hl{background:var(--primary-weak)}
-.qf-res b{font-weight:600}.qf-res span{color:var(--muted);font-size:0.867rem}.qf-res mark{background:#fde68a;border-radius:3px;padding:0 1px;color:inherit}
+.qf-res b{font-weight:600}.qf-res span{color:var(--muted);font-size:0.867rem}.qf-res mark{background:#f6e2b3;border-radius:3px;padding:0 1px;color:inherit}
 .qf-res .none{padding:12px 14px;color:var(--muted);font-size:0.933rem}
 .detail-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .detail-bar .qf{flex:1;min-width:240px}
 /* ---------- detail ---------- */
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:0.933rem;background:none;border:0;padding:4px 0;margin-bottom:8px}
 .status-hero{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:var(--radius);margin-bottom:16px;border:1px solid var(--border);background:var(--surface)}
-.status-hero .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--neutral-weak);color:#475569;flex:none}
+.status-hero .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--neutral-weak);color:#4a5668;flex:none}
 .status-hero b{display:block;font-size:1.133rem}
 .status-hero span{color:var(--muted);font-size:0.9rem}
-.status-hero.Working{background:var(--ok-weak);border-color:#bbf7d0}.status-hero.Working .ic{background:var(--ok);color:#fff}
-.status-hero.Defective{background:var(--bad-weak);border-color:#fecaca}.status-hero.Defective .ic{background:var(--bad);color:#fff}
-.status-hero.Incomplete{background:var(--warn-weak);border-color:#fde68a}.status-hero.Incomplete .ic{background:var(--warn);color:#fff}
+.status-hero.Working{background:var(--ok-weak);border-color:#c4e2d3}.status-hero.Working .ic{background:var(--ok);color:#fff}
+.status-hero.Defective{background:var(--bad-weak);border-color:#f0c9c5}.status-hero.Defective .ic{background:var(--bad);color:#fff}
+.status-hero.Incomplete{background:var(--warn-weak);border-color:#f0d9a8}.status-hero.Incomplete .ic{background:var(--warn);color:#fff}
 .dl{display:grid;grid-template-columns:140px 1fr;gap:12px 16px;align-items:center;font-size:0.933rem}
 .dl dt{color:var(--muted)} .dl dd{margin:0;font-weight:600;word-break:break-all}
 .toggle{display:flex;align-items:center;gap:14px;width:100%;border:1px solid var(--border);background:#fff;border-radius:var(--radius);padding:14px 16px;text-align:left;margin-top:16px}
@@ -182,6 +183,16 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .dialog .df{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .x{border:0;background:none;color:var(--muted);padding:4px}
 #scanModal .dialog{max-width:680px}
+.dialog:has(.sendqr){max-width:640px}
+.sq-grid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:24px;align-items:center}
+.sq-code{margin:0;padding:12px 12px 10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:center}
+.sq-code svg{display:block;width:100%;height:auto}
+.sq-code figcaption{margin-top:6px;font-size:0.867rem;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:st;display:grid;gap:16px}
+.steps li{counter-increment:st;display:grid;grid-template-columns:32px 1fr;column-gap:12px}
+.steps li::before{content:counter(st);grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary-weak);color:var(--primary);font-weight:700;font-size:0.933rem}
+.steps b{font-weight:650}.steps span{color:var(--muted);font-size:0.9rem}
+@media (max-width:560px){.sq-grid{grid-template-columns:1fr}.sq-code{width:min(100%,280px);margin:0 auto}}
 .seg-tabs{display:flex;background:var(--neutral-weak);border-radius:10px;padding:4px;margin-bottom:14px}
 .seg-tabs button{flex:1;border:0;background:none;border-radius:8px;padding:9px;font-weight:600;font-size:0.933rem;color:var(--muted)}
 .seg-tabs button.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
@@ -194,7 +205,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .log div{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:0.9rem}
 .log div:last-child{border-bottom:0}
 .log .ok{color:var(--ok);font-weight:700}.log .bad{color:var(--bad);font-weight:700}
-#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:10px;font-size:0.933rem;font-weight:550;opacity:0;transition:.2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(15,23,42,.25)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:var(--text);color:#fff;padding:11px 18px;border-radius:10px;font-size:0.933rem;font-weight:550;opacity:0;transition:.2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(15,23,42,.25)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.ok{background:var(--ok)}#toast.bad{background:var(--bad)}
 @media (min-width:1000px){#toast{bottom:28px;left:calc(50% + var(--nav-w)/2)}}
@@ -415,7 +426,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -511,7 +522,7 @@ function renderHome(){
   const K = (l, v, s, color, f) => `<button class="kpi" onclick="listFilter='${f}';go('list')"><div class="l"><i style="background:${color}"></i>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
   document.getElementById('kpis').innerHTML =
     K('Total tablets', c.total, c.notInList ? `${fmt(c.notInList)} not in master list` : 'Master list', 'var(--brand)', 'all') +
-    K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, '#4a78b0', 'counted') +
+    K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, 'var(--accent)', 'counted') +
     K('Working', c.Working, `${pct(c.Working, tested)}% of tested`, 'var(--ok)', 'Working') +
     K('Defective', c.Defective, `${pct(c.Defective, tested)}% of tested`, 'var(--bad)', 'Defective') +
     K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', 'var(--faint)', 'untested');
@@ -666,16 +677,18 @@ function tagUrl(it){
 function openSendQr(){
   const it = items[detailKey]; if (!it) return;
   const s = statusOf(it);
-  dlg(`<div class="dh"><h2>Save QR to tablet</h2><button class="x" onclick="closeDlg()">${icon('x')}</button></div><div class="db">
-    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved QR shows the correct status.</div></div>` : ''}
-    <div style="display:grid;place-items:center"><div style="width:min(72vw,300px);aspect-ratio:1;border:1px solid var(--border);border-radius:12px;padding:8px">${qrSvg(tagUrl(it))}</div></div>
-    <ol style="padding-left:20px;margin:16px 0 0;font-size:14px;line-height:1.7">
-      <li>On tablet <b>${esc(it.propertyNo || it.serialNo)}</b>, scan this code with the Camera app and open the link (Wi-Fi required).</li>
-      <li>The QR image downloads automatically to the tablet (Downloads / Gallery).</li>
-      <li>Optional: set it as the wallpaper.</li>
-    </ol>
-    <p class="muted small" style="margin-bottom:0">Confirming also marks <b>Rear camera</b> and <b>Wi-Fi</b> as Pass.</p></div>
-    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}QR saved on tablet</button></div>`);
+  dlg(`<div class="dh"><div><h2>Save QR to tablet</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db sendqr">
+    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved image shows the correct status.</div></div>` : ''}
+    <div class="sq-grid">
+      <figure class="sq-code">${qrSvg(tagUrl(it))}<figcaption>Scan with this tablet’s camera</figcaption></figure>
+      <ol class="steps">
+        <li><b>Scan and open the link</b><span>Use the Camera app on this tablet. Wi-Fi is needed.</span></li>
+        <li><b>The Tablet ID image downloads</b><span>It is saved in Downloads and Gallery.</span></li>
+        <li><b>Set it as the lock screen</b><span>Settings › Wallpaper › choose the image. Optional.</span></li>
+      </ol>
+    </div>
+    <p class="muted small" style="margin:16px 0 0">Confirming also marks Rear camera and Wi-Fi as Pass.</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}Saved on tablet</button></div>`);
 }
 function confirmLockQr(){
   const it = items[detailKey]; if (!it) return;
