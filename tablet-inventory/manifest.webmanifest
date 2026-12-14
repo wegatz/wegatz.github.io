@@ -3,10 +3,10 @@
  "short_name": "Tablet Inv",
  "start_url": "./index.html",
  "scope": "./",
- "display": "standalone",
+ "display": "fullscreen",
  "orientation": "any",
  "background_color": "#f3f5f9",
- "theme_color": "#0f2742",
+ "theme_color": "#0c2b55",
  "icons": [
   {
    "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAgMAAAAvsoSUAAAADFBMVEUWMk////9K3oAAAABBFs/uAAABYUlEQVR42u2YMU4DMRBFf8wiWalSQG9xkj0CRbiPa66ChDhCTkGJ3EOR0lIihwYkMp4ZZ0Rowvwikr1+9jzLu5sE8Hg8Ho/H83+zoO016di9HLcDuX5DZ7yGCizmroZ7FZj6oie9pGEIsBpuS1fDE2nfzuoK84FOsMWsOuwx6PittAMOOODAhQHBCsRsBFIavpCOk5tVOtiAAGQTEIFkAhJQTEA2lhSA9rdHIwLVBLDOGsA6KwDvrAC8wnl2KSrOLHCnOLNAzrIzf+KT7MwBEVFW4ICEICtwgDRUA5LozAEFWIrOHFABZMmZAxqAJIoE/lwvJQUWKNbDV398ngS0rKzD3g/ly+RkoEJ05oEmKwi3aLY+yEoT95Z/A9X6+GpaoZU3mFZQJPzLiQMOOHBxwDR6NBJgQ/9kwwobfcYHW0nbfsThvNL7fgTpuiKX37ufGM96SR90/A4ej8fj8Xg83/kE57RD4JglpLAAAAAASUVORK5CYII=",
