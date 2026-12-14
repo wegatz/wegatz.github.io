@@ -127,6 +127,20 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 .chk.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .dirty{width:8px;height:8px;border-radius:50%;background:#f59e0b;flex:none}
 
+/* ---------- quick find ---------- */
+.qf{position:relative}
+.qf input{font-size:17px;font-weight:600;letter-spacing:.5px;padding-left:42px;min-height:48px;text-transform:uppercase}
+.qf input::placeholder{text-transform:none;letter-spacing:0;font-weight:500;font-size:15px}
+.qf>svg{position:absolute;left:13px;top:14px;color:var(--faint)}
+.qf-res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.15);overflow:hidden;display:none}
+.qf-res.on{display:block}
+.qf-res button{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);background:#fff;padding:11px 14px;text-align:left}
+.qf-res button:last-child{border-bottom:0}
+.qf-res button:hover,.qf-res button.hl{background:var(--primary-weak)}
+.qf-res b{font-weight:600}.qf-res span{color:var(--muted);font-size:13px}.qf-res mark{background:#fde68a;border-radius:3px;padding:0 1px;color:inherit}
+.qf-res .none{padding:12px 14px;color:var(--muted);font-size:14px}
+.detail-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.detail-bar .qf{flex:1;min-width:240px}
 /* ---------- detail ---------- */
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:14px;background:none;border:0;padding:4px 0;margin-bottom:8px}
 .status-hero{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:var(--radius);margin-bottom:16px;border:1px solid var(--border);background:var(--surface)}
@@ -239,6 +253,10 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
     <div class="page-head"><div><h1>Dashboard</h1><p id="homeSub"></p></div>
       <button class="btn primary lg" onclick="openScanner('count')"><svg class="i"><use href="#i-scan"/></svg>Start counting</button></div>
     <div id="homeAlert"></div>
+    <div class="card"><div class="card-b" style="padding:16px 20px">
+      <label class="f" for="qfHome" style="margin-bottom:8px">Quick find — type the last 4 characters of the serial no. (or asset tag)</label>
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" id="qfHome" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 04NV" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
+    </div></div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
       <div class="card"><div class="card-h"><div><h2>Progress</h2></div></div>
@@ -322,7 +340,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
     <div class="seg-tabs"><button id="mCount" onclick="setScanMode('count')">Count</button><button id="mFind" onclick="setScanMode('find')">Find &amp; test</button></div>
     <div id="boxRow" class="row" style="margin-bottom:12px"><label class="f" style="flex:1">Current box (optional)<input class="field" id="curBox" placeholder="e.g. B-001" oninput="settings.currentBox=this.value.trim().toUpperCase();LS.set('ti_settings',settings)"></label></div>
     <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div class="msg" id="scanMsg">Starting camera…</div></div>
-    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="field" id="manualCode" placeholder="Or type a serial no., asset tag or property no." onkeydown="if(event.key==='Enter')manualScan()"><button class="btn primary" onclick="manualScan()">Go</button></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="field" id="manualCode" placeholder="Or type the last 4 of the serial / asset tag" autocapitalize="characters" onkeydown="if(event.key==='Enter')manualScan()"><button class="btn primary" onclick="manualScan()">Go</button></div>
     <div class="log" id="scanLog"></div>
   </div>
   <div class="df"><button class="btn" onclick="closeScanner()">Done</button></div>
@@ -335,7 +353,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -446,7 +464,7 @@ function renderHome(){
 }
 
 /* ---------------- tablets list ---------------- */
-let listFilter = 'all', listLimit = 200;
+let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [];
 const FILTERS = [
   ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
   ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
@@ -464,12 +482,13 @@ function renderList(){
   const q = document.getElementById('q').value.trim().toLowerCase();
   const fn = (FILTERS.find(f => f[0] === listFilter) || FILTERS[0])[2];
   const arr = sortItems(all.filter(fn).filter(it => !q || [it.propertyNo,it.assetTag,it.serialNo,it.model,it.location,it.boxNo].join(' ').toLowerCase().includes(q)));
+  lastListKeys = arr.map(keyOf);
   const el = document.getElementById('list');
   if (!arr.length) { el.innerHTML = `<div class="empty"><b>No tablets found</b>Try another search or filter.</div>`; document.getElementById('more').innerHTML = ''; return; }
   el.innerHTML = arr.slice(0, listLimit).map(it => { const k = keyOf(it);
     return `<div class="r">
       <button class="chk ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})" title="Mark as counted">${icon('check')}</button>
-      <div class="m" onclick="openDetail(${jsArg(k)})"><b>${esc(it.propertyNo || it.serialNo || '—')}</b>
+      <div class="m" onclick="openDetail(${jsArg(k)},true)"><b>${esc(it.propertyNo || it.serialNo || '—')}</b>
         <span>Asset ${esc(it.assetTag || '—')} · S/N ${esc(it.serialNo || '—')}${it.boxNo ? ' · Box ' + esc(it.boxNo) : ''}</span></div>
       <div class="b">${it.inMaster === 'No' ? '<span class="badge new">Not in list</span>' : ''}${it.lockQr ? `<span class="badge qr" title="QR saved on lock screen">${icon('phone','width:13px;height:13px')}QR</span>` : ''}${statusBadge(statusOf(it))}${it._dirty ? '<span class="dirty" title="Not synced yet"></span>' : ''}</div>
     </div>`; }).join('');
@@ -487,14 +506,49 @@ function setCounted(it, yes){
 function toggleCounted(k){ const it = items[k]; if (!it) return; setCounted(it, it.counted !== 'Yes'); refresh(); }
 
 /* ---------------- detail ---------------- */
-function openDetail(k){ detailKey = k; go('detail'); renderDetail(); }
+function openDetail(k, fromList){
+  if (fromList && lastListKeys.includes(k)) navKeys = lastListKeys.slice();
+  else if (!navKeys.includes(k)) navKeys = sortItems(Object.values(items)).map(keyOf);
+  detailKey = k; go('detail'); renderDetail();
+}
+function navTo(step){ const i = navKeys.indexOf(detailKey), k = navKeys[i + step]; if (k && items[k]) { detailKey = k; renderDetail(); window.scrollTo(0, 0); } }
+
+/* ---------------- quick find ---------------- */
+function quickMatches(q){
+  q = String(q || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (q.length < 3) return [];
+  const all = Object.values(items), U = x => String(x || '').trim().toUpperCase();
+  const exact = all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x) === q));
+  if (exact.length) return exact;
+  const ends = all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x).endsWith(q)));
+  if (ends.length) return sortItems(ends);
+  return sortItems(all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x).includes(q))));
+}
+const markTail = (v, q) => { v = String(v || ''); const i = v.toUpperCase().lastIndexOf(q); return i < 0 ? esc(v) : esc(v.slice(0, i)) + '<mark>' + esc(v.slice(i, i + q.length)) + '</mark>' + esc(v.slice(i + q.length)); };
+function quickFind(inp, enter){
+  const res = inp.parentElement.querySelector('.qf-res'), q = inp.value.trim().toUpperCase().replace(/\s+/g, '');
+  if (q.length < 3) { res.classList.remove('on'); res.innerHTML = ''; return; }
+  const m = quickMatches(q);
+  const unique = m.length === 1 && (q.length >= 4 || [m[0].serialNo, m[0].assetTag, m[0].propertyNo].some(x => String(x || '').toUpperCase() === q));
+  if (unique || (enter && m.length)) { inp.value = ''; res.classList.remove('on'); res.innerHTML = ''; inp.blur(); beep(true); openDetail(keyOf(m[0])); return; }
+  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');openDetail(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)} · Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
+    : `<div class="none">No tablet ends with “${esc(q)}”.</div>`;
+  res.classList.add('on');
+}
+function qfKey(e, inp){ if (e.key === 'Enter') quickFind(inp, true); if (e.key === 'Escape') { inp.value = ''; quickFind(inp); } }
+document.addEventListener('click', e => { if (!e.target.closest('.qf')) document.querySelectorAll('.qf-res.on').forEach(r => r.classList.remove('on')); });
 function renderDetail(){
   const it = items[detailKey], el = document.getElementById('v-detail');
   if (!it) { el.innerHTML = '<div class="empty"><b>Tablet not found</b></div>'; return; }
   const s = statusOf(it), k = keyOf(it);
   const hero = {Working:['check','Working','All tests passed'], Defective:['x','Defective','One or more tests failed'], Incomplete:['dash','Incomplete','Some tests are still missing']}[s] || ['dash','Not tested','Run the functionality test below'];
   el.innerHTML = `
-    <button class="back" onclick="go('list')">${icon('back')}Tablets</button>
+    <div class="detail-bar">
+      <button class="btn" onclick="go('list')">${icon('back')}Tablets</button>
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Next tablet: last 4 of serial" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
+      ${navKeys.indexOf(detailKey) > 0 ? `<button class="btn" onclick="navTo(-1)" title="Previous tablet">${icon('back')}</button>` : ''}
+      ${navKeys.indexOf(detailKey) >= 0 && navKeys.indexOf(detailKey) < navKeys.length - 1 ? `<button class="btn primary" onclick="navTo(1)">Next <span class="small" style="opacity:.8">${esc(String((items[navKeys[navKeys.indexOf(detailKey) + 1]] || {}).serialNo || '').slice(-4))}</span><svg class="i" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>` : ''}
+    </div>
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ' · <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
     <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Working' || s === 'Defective' ? `Tested by ${esc(it.testedBy || '—')} · ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
     <div class="grid2">
@@ -695,7 +749,8 @@ function findByCode(text){
     const hit = Object.values(items).find(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => x && String(x).trim().toUpperCase() === c));
     if (hit) return hit;
   }
-  return null;
+  const qm = t.length <= 8 ? quickMatches(t) : [];   // short typed code: last characters of serial / asset tag
+  return qm.length === 1 ? qm[0] : null;
 }
 function onCode(text){
   const now = Date.now(); if (text === lastCode && now - lastCodeAt < 2500) return; lastCode = text; lastCodeAt = now;
