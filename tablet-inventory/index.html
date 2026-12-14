@@ -222,7 +222,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 
 <header class="topbar">
   <div class="brand"><svg class="i" style="width:24px;height:24px"><use href="#i-phone"/></svg>Tablet Inventory <small id="whoami"></small></div>
-  <button id="syncBtn" class="sync" onclick="refreshList()" title="Tap to refresh the full list from Google Sheet"><span class="dot"></span><span id="syncTxt">Offline mode</span></button>
+  <button id="syncBtn" class="sync" onclick="refreshList()" title="Tap to refresh the full list from Google Sheet"><span class="dot"></span><span id="syncTxt">Not connected</span></button>
 </header>
 
 <nav class="nav">
@@ -295,13 +295,14 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
     <div class="page-head"><div><h1>Settings</h1><p>Device and team configuration.</p></div></div>
     <div class="card"><div class="card-h"><div><h2>Your name</h2><p>Recorded as "Counted by" and "Tested by".</p></div></div>
       <div class="card-b"><input class="field" id="sName" placeholder="e.g. Joey B." onchange="saveSettings()"></div></div>
-    <div class="card"><div class="card-h"><div><h2>Google Sheet connection</h2><p>Syncs counts and test results across the team.</p></div><span id="connBadge"></span></div>
+    <div class="card"><div class="card-h"><div><h2>Google Sheet connection</h2><p>Built in. Enter the team PIN once on each device.</p></div><span id="connBadge"></span></div>
       <div class="card-b form">
-        <label class="f">Web app URL<input class="field" id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" onchange="saveSettings()"></label>
-        <label class="f">Team PIN<input class="field" id="sPin" inputmode="numeric" onchange="saveSettings()"></label>
+        <label class="f">Team PIN<input class="field" id="sPin" inputmode="numeric" autocomplete="off" onchange="saveSettings()"></label>
         <div class="row"><button class="btn primary" onclick="saveSettings();refreshList()">Connect &amp; download list</button>
           <button class="btn" onclick="showSetupLink()">Team setup QR</button></div>
         <div id="setupLink"></div>
+        <details><summary class="muted small" style="cursor:pointer">Advanced</summary>
+          <label class="f" style="margin-top:10px">Web app URL<input class="field" id="sUrl" onchange="saveSettings()"></label></details>
       </div></div>
     <div class="card"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
       <div class="card-b row">
@@ -334,7 +335,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f8fafc}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
 
@@ -360,6 +362,7 @@ const LS = {
 };
 let items = LS.get('ti_items', {});
 let settings = LS.get('ti_settings', {url:'', pin:'', name:'', labelSize:'60x30'});
+if (!settings.url) settings.url = SHEET_URL;
 let printed = LS.get('ti_printed', {});
 let lastSync = LS.get('ti_lastSync', null);
 let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
@@ -416,9 +419,9 @@ function counts(){
 }
 function renderHome(){
   const c = counts();
-  document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets · ${settings.url ? 'list refreshed ' + timeAgo(lastFull) : 'offline mode'}` : 'No tablets loaded yet';
+  document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets · ${settings.pin ? 'list refreshed ' + timeAgo(lastFull) : 'not connected'}` : 'No tablets loaded yet';
   let a = '';
-  if (!settings.url) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Data is saved on this device only.</div><button class="btn sm" onclick="go('settings')">Connect</button></div>`;
+  if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Enter the team PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Enter PIN</button></div>`;
   else if (!c.total) a = `<div class="alert warn">${icon('alert')}<div class="grow">No tablets on this device yet.</div><button class="btn sm" onclick="refreshList()">Download list</button></div>`;
   document.getElementById('homeAlert').innerHTML = a;
   const tested = c.Working + c.Defective;
@@ -787,19 +790,19 @@ function renderSettings(){
   document.getElementById('sName').value = settings.name || '';
   document.getElementById('sUrl').value = settings.url || '';
   document.getElementById('sPin').value = settings.pin || '';
-  document.getElementById('connBadge').innerHTML = !settings.url ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Defective">Error</span>' : '<span class="badge Working">Connected</span>';
-  document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.url ? ` · full refresh ${timeAgo(lastFull)}` : '');
+  document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Defective">Error</span>' : '<span class="badge Working">Connected</span>';
+  document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? ` · full refresh ${timeAgo(lastFull)}` : '');
   document.getElementById('verInfo').textContent = `Version ${APP_VERSION} · last sync ${timeAgo(lastSync)}`;
 }
 function saveSettings(){
   settings.name = document.getElementById('sName').value.trim();
-  settings.url = document.getElementById('sUrl').value.trim();
+  settings.url = document.getElementById('sUrl').value.trim() || SHEET_URL;
   settings.pin = document.getElementById('sPin').value.trim();
   LS.set('ti_settings', settings); updateSyncBtn(); updateWho();
 }
 function setupLink(){ return location.origin + location.pathname + '#setup=' + encodeURIComponent(btoa(JSON.stringify({u: settings.url, p: settings.pin}))); }
 function showSetupLink(){
-  if (!settings.url) { toast('Enter the web app URL and PIN first', 'bad'); return; }
+  if (!settings.pin) { toast('Enter the team PIN first', 'bad'); return; }
   const l = setupLink();
   document.getElementById('setupLink').innerHTML = `<div class="qrwrap" style="border:1px solid var(--border);border-radius:10px;padding:16px"><div class="qrbox" style="width:170px;height:170px">${qrSvg(l)}</div>
     <div style="flex:1;min-width:200px"><b>Team setup</b><p class="muted small">Scan with another tablet's camera to open the app already connected. Share only with your team — it contains the PIN.</p>
@@ -807,18 +810,30 @@ function showSetupLink(){
 }
 function readSetupHash(){
   const m = location.hash.match(/#setup=(.+)/); if (!m) return;
-  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); settings.url = o.u || ''; settings.pin = o.p || ''; LS.set('ti_settings', settings); toast('Connected to the team Google Sheet', 'ok'); } catch(e){}
+  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); settings.url = o.u || SHEET_URL; settings.pin = o.p || ''; LS.set('ti_settings', settings); toast('Connected to the team Google Sheet', 'ok'); } catch(e){}
   history.replaceState(null, '', location.pathname);
 }
 function updateWho(){ document.getElementById('whoami').textContent = settings.name ? '· ' + settings.name : ''; }
-function askName(){
-  if (settings.name) return;
-  dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form"><p class="muted" style="margin:0">Enter your name. It is recorded on every count and test you make.</p>
-    <input class="field" id="nm" placeholder="e.g. Joey B." onkeydown="if(event.key==='Enter')saveName()"></div>
-    <div class="df"><button class="btn primary" onclick="saveName()">Continue</button></div>`);
-  setTimeout(() => document.getElementById('nm').focus(), 100);
+function askName(err){
+  dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form">
+    <p class="muted" style="margin:0">Set up this device once. Your name is recorded on every count and test.</p>
+    ${err ? `<div class="alert warn" style="margin:0">${icon('alert')}<div class="grow">${esc(err)}</div></div>` : ''}
+    <label class="f">Your name<input class="field" id="nm" value="${esc(settings.name)}" placeholder="e.g. Joey B."></label>
+    <label class="f">Team PIN<input class="field" id="npin" value="${esc(settings.pin)}" inputmode="numeric" autocomplete="off" placeholder="6 digits" onkeydown="if(event.key==='Enter')saveName()"></label></div>
+    <div class="df"><button class="btn primary" id="btnStart" onclick="saveName()">Continue</button></div>`);
+  setTimeout(() => document.getElementById(settings.name ? 'npin' : 'nm').focus(), 100);
 }
-function saveName(){ const v = document.getElementById('nm').value.trim(); if (!v) return; settings.name = v; LS.set('ti_settings', settings); closeDlg(); updateWho(); refresh(); }
+async function saveName(){
+  const name = document.getElementById('nm').value.trim(), pin = document.getElementById('npin').value.trim();
+  if (!name) { toast('Enter your name', 'bad'); return; }
+  if (!pin) { toast('Enter the team PIN', 'bad'); return; }
+  settings.name = name; settings.pin = pin; settings.url = settings.url || SHEET_URL; LS.set('ti_settings', settings); updateWho();
+  const b = document.getElementById('btnStart'); b.disabled = true; b.textContent = 'Connecting…';
+  if (!navigator.onLine) { closeDlg(); refresh(); toast('Saved. The list will download when you are online.'); return; }
+  await refreshList();
+  if (syncState === 'err' && syncError === 'Wrong PIN') { settings.pin = ''; LS.set('ti_settings', settings); askName('Wrong PIN. Please try again.'); updateSyncBtn(); return; }
+  closeDlg(); refresh();
+}
 
 /* ---------------- sync ---------------- */
 let syncing = false, syncT = null;
@@ -826,7 +841,7 @@ function scheduleSync(){ updateSyncBtn(); clearTimeout(syncT); syncT = setTimeou
 function updateSyncBtn(){
   const b = document.getElementById('syncBtn'), t = document.getElementById('syncTxt');
   const p = Object.values(items).filter(i => i._dirty).length;
-  if (!settings.url) { b.className = 'sync'; t.textContent = 'Offline mode'; return; }
+  if (!settings.url || !settings.pin) { b.className = 'sync'; t.textContent = 'Not connected'; return; }
   if (syncing) { b.className = 'sync busy'; t.textContent = 'Syncing…'; return; }
   if (!navigator.onLine) { b.className = 'sync'; t.textContent = 'No internet' + (p ? ` · ${p} pending` : ''); return; }
   if (syncState === 'err') { b.className = 'sync err'; t.textContent = (syncError || 'Sync error') + (p ? ` · ${p} pending` : ''); return; }
@@ -838,7 +853,7 @@ const IMPORT_FIELDS = ['propertyNo','assetTag','serialNo','model','location','bo
 const strip = it => { const o = {}; if (it._import) { IMPORT_FIELDS.forEach(k => { if (it[k]) o[k] = it[k]; }); return o; }
   FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); return o; };
 async function refreshList(){
-  if (!settings.url || !settings.pin) { go('settings'); toast('Connect to the Google Sheet first', 'bad'); return; }
+  if (!settings.url || !settings.pin) { askName(); return; }
   if (!navigator.onLine) { toast('No internet connection', 'bad'); return; }
   while (syncing) await new Promise(r => setTimeout(r, 300));
   serverTime = null; lastFull = 0;
@@ -910,8 +925,8 @@ function toast(msg, cls){ const t = document.getElementById('toast'); t.textCont
 /* ---------------- start ---------------- */
 readSetupHash();
 document.getElementById('labSize').value = settings.labelSize || '60x30';
-go('home'); updateSyncBtn(); updateWho(); askName();
-if (settings.url) sync(true);
+go('home'); updateSyncBtn(); updateWho();
+if (!settings.name || !settings.pin) askName(); else sync(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
