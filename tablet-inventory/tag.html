@@ -19,7 +19,6 @@ main{max-width:760px;margin:0 auto;padding:16px}
 button,a.btn{border:0;border-radius:12px;padding:15px;font:inherit;font-weight:650;background:#0f2742;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
 button.ghost{background:#e8ecf0;color:#18212b}
 button.big{width:100%;margin-top:14px;padding:18px;font-size:18px;background:#15803d}
-.btns.one{grid-template-columns:1fr;margin-top:10px}
 ol{padding-left:22px;margin:6px 0}
 li{margin:6px 0}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:15px}
@@ -99,7 +98,6 @@ function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo
 
 const fileName = t => 'TabletID_' + String(t.p || t.a || t.s || 'tablet').replace(/[^A-Za-z0-9_-]+/g, '_') + '.png';
 let blob = null;
-const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'x.png', {type: 'image/png'})]})); } catch(e){ return false; } })();
 
 function render(){
   const app = document.getElementById('app');
@@ -113,22 +111,13 @@ function render(){
     ${m ? '<div class="ok">✓ Tablet ID saved on this tablet.</div>' : '<div class="ok">✓ Tablet ID stored on this tablet.</div>'}
     <div class="card">
       <img id="prev" alt="Lock screen QR">
-      ${canShareFiles ? `<button class="big" onclick="shareImg()">📲 Set as lock screen</button>
-      <div class="btns one"><button class="ghost" onclick="saveImg()">⬇ Save image to Gallery (backup)</button></div>`
-      : `<div class="btns one"><button onclick="saveImg()">⬇ Save image</button></div>`}
-      <div id="note"></div>
+      <button class="big" onclick="saveImg()">⬇ Save image</button>
     </div>
     <div class="card">
-      ${canShareFiles ? `<b>Quick way (2 taps)</b>
+      <b>Set it as the lock screen</b>
       <ol>
-        <li>Tap <b>Set as lock screen</b>.</li>
-        <li>In the menu, choose <b>Set as wallpaper</b> (or <b>Wallpaper</b>) → <b>Lock screen</b>.</li>
-      </ol>
-      <b>If “Set as wallpaper” is not in the menu</b>
-      <ol>` : `<b>Set it as the lock screen</b>
-      <ol>`}
-        <li>Tap <b>Save image</b>. It is saved to <b>Gallery / Downloads</b>.</li>
-        <li>Open <b>Gallery</b> and open <b>${esc(fileName(tab))}</b>.</li>
+        <li>Tap <b>Save image</b>.</li>
+        <li>Tap <b>Open</b> on the download message at the bottom of the screen (or open <b>Gallery</b> → <b>${esc(fileName(tab))}</b>).</li>
         <li>Tap <b>⋮</b> → <b>Set as wallpaper</b> → <b>Lock screen</b>.</li>
       </ol>
       <p style="margin:8px 0 0">Then lock the tablet and check that the whole QR code is visible.</p>
@@ -148,14 +137,6 @@ function saveImg(){
   if (!blob) return;
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(tab);
   document.body.appendChild(a); a.click(); a.remove();
-}
-function note(msg){ const n = document.getElementById('note'); if (n) n.innerHTML = msg ? `<div class="warn" style="margin:12px 0 0">${msg}</div>` : ''; }
-async function shareImg(){
-  if (!blob) { note('The image is still being prepared. Try again in a second.'); return; }
-  const f = new File([blob], fileName(tab), {type: 'image/png'});
-  if (!(navigator.canShare && navigator.canShare({files: [f]}))) { saveImg(); return; }
-  try { await navigator.share({files: [f]}); note(''); }   // image only, so wallpaper apps accept it
-  catch (e) { if (e.name !== 'AbortError') { note('Sharing is not available here. The image was saved instead — set it from Gallery (steps below).'); saveImg(); } }
 }
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
