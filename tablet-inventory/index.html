@@ -15,12 +15,12 @@
   --brand:#0c2b55; --primary:#1d5fd1; --primary-hover:#174fb3; --primary-weak:#e5eeff; --accent:#25a0c9;
   --psa-red:#d93b44;
   --ok:#1f9d6b; --ok-weak:#e3f6ee; --bad:#d93b44; --bad-weak:#fdeced; --warn:#d9861a; --warn-weak:#fff3e2; --neutral-weak:#eef2f8;
-  /* smooth fills: a lighter top fading into the base colour */
-  --g-primary:linear-gradient(180deg,#3b7cf0,#1d5fd1); --g-primary-h:linear-gradient(180deg,#2f6fe3,#174fb3);
-  --g-ok:linear-gradient(180deg,#34b981,#1a8f60); --g-bad:linear-gradient(180deg,#ef5a62,#cf2f39);
-  --g-warn:linear-gradient(180deg,#f5a443,#d47c10); --g-sky:linear-gradient(180deg,#3fc0e6,#1f93bd);
-  --g-slate:linear-gradient(180deg,#8a97ad,#66738a); --g-soft:linear-gradient(180deg,#f5f9ff,#e7effd);
-  --lift:0 1px 2px rgba(20,33,58,.08),0 2px 6px rgba(29,95,209,.12);
+  /* solid fills */
+  --g-primary:#1d5fd1; --g-primary-h:#174fb3;
+  --g-ok:#1a8a5e; --g-bad:#cc3540;
+  --g-warn:#c87a12; --g-sky:#1f93bd;
+  --g-slate:#66738a; --g-soft:#eef3fc;
+  --lift:none;
   --radius:8px; --shadow:none;
   --nav-w:220px;
 }
@@ -35,9 +35,10 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 svg.i .d{fill:currentColor;stroke:none;opacity:.22}
 
 /* ---------- shell ---------- */
-.topbar{position:sticky;top:0;z-index:30;height:60px;background:linear-gradient(110deg,#0c2b55 0%,#14408a 60%,#1d5fd1 100%);color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;padding-top:env(safe-area-inset-top)}
+.topbar{position:sticky;top:0;z-index:30;height:60px;background:var(--brand);border-bottom:1px solid #081f3f;color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;padding-top:env(safe-area-inset-top)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.133rem;letter-spacing:.1px;flex:1;min-width:0}
-.brand small{font-weight:500;color:#9fb3c8;font-size:0.867rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small:empty{display:none}
+.brand small{padding-left:10px;border-left:1px solid rgba(255,255,255,.25);font-weight:500;color:#b9c7d8;font-size:0.867rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sync{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:6px 14px 6px 12px;font-size:0.867rem;font-weight:550;white-space:nowrap}
 .sync .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#94a3b8}
 .sync.ok .dot{background:#34d399}.sync.busy .dot{background:#fbbf24;animation:pulse 1s infinite}.sync.err .dot{background:#f87171}
@@ -58,7 +59,7 @@ main{padding:24px;max-width:1240px;margin:0 auto}
   .nav{bottom:0;left:0;right:0;justify-content:space-around;align-items:center;padding:6px 6px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--border)}
   .nav button.on{box-shadow:none}
   .nav button{flex-direction:column;gap:3px;font-size:0.867rem;padding:6px 10px;min-width:64px;background:none!important}
-  .nav .scanbtn{width:56px;height:56px;min-width:0;border-radius:16px;justify-content:center;background:var(--g-primary)!important;color:#fff!important;box-shadow:0 4px 14px rgba(29,95,209,.4)}
+  .nav .scanbtn{width:56px;height:56px;min-width:0;border-radius:16px;justify-content:center;background:var(--g-primary)!important;color:#fff!important;box-shadow:0 2px 6px rgba(20,33,58,.18)}
   .nav .scanbtn span{display:none}
   main{padding:16px 16px 100px}
 }
@@ -75,11 +76,11 @@ main{padding:24px;max-width:1240px;margin:0 auto}
 .card-b{padding:20px}
 .muted{color:var(--muted)} .small{font-size:0.867rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 16px;font-weight:600;font-size:0.933rem;min-height:42px;white-space:nowrap}
-.btn{background:var(--g-soft);border-color:#d3e0f7;color:var(--primary);box-shadow:0 1px 2px rgba(20,33,58,.06)}
+.btn{background:var(--g-soft);border-color:#d3e0f7;color:var(--primary)}
 .btn:hover{background:#e2ecfd}
 .btn.primary{background:var(--g-primary);border-color:#1a56bf;color:#fff;box-shadow:var(--lift)}.btn.primary:hover{background:var(--g-primary-h)}
-.btn.success{background:var(--g-ok);border-color:#1a8f60;color:#fff;box-shadow:0 2px 6px rgba(31,157,107,.25)}.btn.success:hover{filter:brightness(.95)}
-.btn.danger{background:var(--g-bad);border-color:#cf2f39;color:#fff}
+.btn.success{background:var(--g-ok);border-color:var(--g-ok);color:#fff}.btn.success:hover{background:#15734e}
+.btn.danger{background:var(--g-bad);border-color:var(--g-bad);color:#fff}
 .btn.lg{min-height:50px;padding:12px 22px;font-size:1rem}
 .btn.sm{min-height:34px;padding:6px 12px;font-size:0.867rem}
 .btn:disabled{opacity:.5;pointer-events:none}
@@ -103,11 +104,10 @@ label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .kpis .kpi:first-child{grid-column:1/-1}
 @media (min-width:700px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:auto}}
-.kpi{position:relative;overflow:hidden;border:0;border-radius:14px;padding:16px 18px;cursor:pointer;text-align:left;color:#fff;box-shadow:0 4px 14px -4px var(--tint,rgba(20,33,58,.3))}
-.kpi::after{content:"";position:absolute;right:-28px;top:-28px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
-.kpi:hover{filter:brightness(1.05)}
+.kpi{border:0;border-radius:10px;padding:16px 18px;cursor:pointer;text-align:left;color:#fff}
+.kpi:hover{filter:brightness(.94)}
 .kpi .l{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.92);font-size:0.867rem;font-weight:600}
-.kpi .l .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.kpi .l .ico{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff;background:rgba(255,255,255,.18)}
 .kpi .l .ico svg .d{opacity:.35}
 .kpi .l .ico svg{width:20px;height:20px}
 .kpi .v{margin-top:10px}
@@ -119,8 +119,8 @@ label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
 .prog .t{display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:8px}
 .prog .t b{font-weight:600}
 .bar{height:8px;background:#e3e9f0;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#1f9d6b,#4fd1a0);border-radius:99px;transition:width .3s}
-.bar.blue i{background:linear-gradient(90deg,#0a86a6,#2bb8d6)}
+.bar i{display:block;height:100%;background:#1a8a5e;border-radius:99px;transition:width .3s}
+.bar.blue i{background:#0a87a8}
 table.t{width:100%;border-collapse:collapse;font-size:0.933rem}
 table.t th{text-align:left;font-weight:600;color:var(--muted);font-size:0.867rem;padding:10px 14px;white-space:nowrap;border-bottom:1px solid var(--border);background:#f5f8fb}
 table.t td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
@@ -357,7 +357,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
   <section class="view" id="v-labels">
     <div class="page-head"><div><h1>Labels</h1><p>Print QR property stickers. Labels stay here — reprint any time.</p></div>
       <button class="btn primary lg" id="btnPrint" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print</button></div>
-    <div class="card"><div class="card-h"><div><h2>1 · Stickers to print</h2><p id="labInfo"></p></div></div>
+    <div class="card"><div class="card-h"><div><h2>1. Stickers to print</h2><p id="labInfo"></p></div></div>
       <div class="card-b form two">
         <label class="f">Tablets
           <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labSel.clear();labLimit=60;renderLabels()">
@@ -372,7 +372,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
       </div>
       <div class="card-b row" style="padding-top:0"><button class="btn sm" onclick="selectShown()">Select all shown</button><button class="btn sm" onclick="labSel.clear();renderLabels()">Clear selection</button>
         <span class="muted small" id="selInfo"></span></div></div>
-    <div class="card"><div class="card-h"><div><h2>2 · Page setup</h2><p id="pageInfo"></p></div></div>
+    <div class="card"><div class="card-h"><div><h2>2. Page setup</h2><p id="pageInfo"></p></div></div>
       <div class="card-b lab-grid">
         <div class="form">
           <div class="form two">
@@ -397,7 +397,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
         </div>
         <div><div id="sheetMini"></div><p class="muted small" style="text-align:center;margin:8px 0 0" id="sheetInfo"></p></div>
       </div></div>
-    <div class="card"><div class="card-h"><div><h2>3 · Preview</h2><p>Actual size. Tap a sticker to select it; nothing selected = print all shown in the list.</p></div></div>
+    <div class="card"><div class="card-h"><div><h2>3. Preview</h2><p>Actual size. Tap a sticker to select it; nothing selected = print all shown in the list.</p></div></div>
       <div class="card-b"><div class="labprev" id="labPrev"></div><div id="labMore" style="text-align:center"></div></div></div>
   </section>
 
@@ -445,7 +445,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.12.0';
+const APP_VERSION = '2.13.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -532,21 +532,21 @@ function counts(){
 }
 function renderHome(){
   const c = counts();
-  document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets · ${settings.pin ? 'list refreshed ' + timeAgo(lastFull) : 'not connected'}` : 'No tablets loaded yet';
+  document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets, ${settings.pin ? 'list refreshed ' + timeAgo(lastFull) : 'not connected'}` : 'No tablets loaded yet';
   let a = '';
   if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Enter the team PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Enter PIN</button></div>`;
   else if (!c.total) a = `<div class="alert warn">${icon('alert')}<div class="grow">No tablets on this device yet.</div><button class="btn sm" onclick="refreshList()">Download list</button></div>`;
   document.getElementById('homeAlert').innerHTML = a;
   const tested = c.Working + c.Defective;
-  const K = (l, v, s, ic, bg, tint, f) => `<button class="kpi" style="background:${bg};--tint:${tint}" onclick="listFilter='${f}';go('list')"><div class="l"><span class="ico">${icon(ic)}</span>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
+  const K = (l, v, s, ic, bg, f) => `<button class="kpi" style="background:${bg}" onclick="listFilter='${f}';go('list')"><div class="l"><span class="ico">${icon(ic)}</span>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
   // one colour family per tile: blue, cyan, green, red, violet
   document.getElementById('kpis').innerHTML =
-    K('Total tablets', c.total, c.notInList ? `${fmt(c.notInList)} not in master list` : 'Master list', 'phone', 'linear-gradient(135deg,#1a55c0,#3b86f2)', 'rgba(29,95,209,.55)', 'all') +
-    K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, 'list', 'linear-gradient(135deg,#0a86a6,#2bb8d6)', 'rgba(14,150,184,.55)', 'counted') +
-    K('Working', c.Working, `${pct(c.Working, tested)}% of tested`, 'check', 'linear-gradient(135deg,#14805a,#2fbf85)', 'rgba(31,157,107,.55)', 'Working') +
-    K('Defective', c.Defective, `${pct(c.Defective, tested)}% of tested`, 'x', 'linear-gradient(135deg,#c02c38,#ee5d65)', 'rgba(217,59,68,.55)', 'Defective') +
-    K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', 'dash', 'linear-gradient(135deg,#5246c4,#8478ea)', 'rgba(91,79,207,.55)', 'untested');
-  const P = (id, a2, b2) => { document.getElementById('p' + id).textContent = `${fmt(a2)} / ${fmt(b2)} · ${pct(a2, b2)}%`; document.getElementById('b' + id).style.width = pct(a2, b2) + '%'; };
+    K('Total tablets', c.total, c.notInList ? `${fmt(c.notInList)} not in master list` : 'Master list', 'phone', '#1d5fd1', 'all') +
+    K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, 'list', '#0a87a8', 'counted') +
+    K('Working', c.Working, `${pct(c.Working, tested)}% of tested`, 'check', '#1a8a5e', 'Working') +
+    K('Defective', c.Defective, `${pct(c.Defective, tested)}% of tested`, 'x', '#cc3540', 'Defective') +
+    K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', 'dash', '#5a4fcf', 'untested');
+  const P = (id, a2, b2) => { document.getElementById('p' + id).textContent = `${fmt(a2)} of ${fmt(b2)} (${pct(a2, b2)}%)`; document.getElementById('b' + id).style.width = pct(a2, b2) + '%'; };
   P('Count', c.counted, c.total); P('Test', tested, c.total);
   const boxes = {};
   Object.values(items).forEach(it => { if (!it.boxNo) return; const o = boxes[it.boxNo] = boxes[it.boxNo] || {t:0, c:0, w:0, d:0};
@@ -627,7 +627,7 @@ function quickFind(inp, enter){
   const m = quickMatches(q);
   const unique = m.length === 1 && (q.length >= 4 || [m[0].serialNo, m[0].assetTag, m[0].propertyNo].some(x => String(x || '').toUpperCase() === q));
   if (unique || (enter && m.length)) { inp.value = ''; res.classList.remove('on'); res.innerHTML = ''; inp.blur(); beep(true); openDetail(keyOf(m[0])); return; }
-  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');openDetail(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)} · Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
+  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');openDetail(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)}, Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
     : `<div class="none">No tablet ends with “${esc(q)}”.</div>`;
   res.classList.add('on');
 }
@@ -645,8 +645,8 @@ function renderDetail(){
       ${navKeys.indexOf(detailKey) > 0 ? `<button class="btn" onclick="navTo(-1)" title="Previous tablet">${icon('back')}</button>` : ''}
       ${navKeys.indexOf(detailKey) >= 0 && navKeys.indexOf(detailKey) < navKeys.length - 1 ? `<button class="btn primary" onclick="navTo(1)">Next <span class="small" style="opacity:.8">${esc(String((items[navKeys[navKeys.indexOf(detailKey) + 1]] || {}).serialNo || '').slice(-4))}</span><svg class="i" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>` : ''}
     </div>
-    <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ' · <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
-    <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Working' || s === 'Defective' ? `Tested by ${esc(it.testedBy || '—')} · ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
+    <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
+    <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Working' || s === 'Defective' ? `Tested by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
     <div class="grid2">
       <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A for each item.</p></div><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>
         <div class="card-b tg">
@@ -665,9 +665,9 @@ function renderDetail(){
             ${it.inMaster === 'No' ? '<dt>Note</dt><dd><span class="badge new">Not in master list</span></dd>' : ''}
           </dl>
           <button class="toggle ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})"><span class="chk ${it.counted === 'Yes' ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
-            <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ' · ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
+            <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ', ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
         </div></div>
-        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet · ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
+        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet, ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
           <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
               <button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>
@@ -819,10 +819,10 @@ function renderLabels(){
   document.getElementById('presets').innerHTML = PRESETS.map(([pc, pr]) => `<button class="chip ${pc === c.cols && pr === c.rows ? 'on' : ''}" onclick="setPreset(${pc},${pr})">${pc} × ${pr} <small>${pc * pr}</small></button>`).join('');
   const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length, list = toPrint();
   const total = list.length * c.copies, pages = total ? Math.ceil((total + (c.skip % per)) / per) : 0;
-  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list · ${fmt(nP)} printed on this device`;
+  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list, ${fmt(nP)} printed on this device`;
   document.getElementById('selInfo').textContent = labSel.size ? `${fmt(labSel.size)} selected — only these will print` : 'Nothing selected — all in the list will print';
-  document.getElementById('pageInfo').textContent = `Each sticker ${d.w.toFixed(1)} × ${d.h.toFixed(1)} mm · ${per} per page`;
-  document.getElementById('sheetInfo').textContent = total ? `${fmt(total)} sticker${total === 1 ? '' : 's'} · ${pages} page${pages === 1 ? '' : 's'}` : 'Nothing to print';
+  document.getElementById('pageInfo').textContent = `Each sticker ${d.w.toFixed(1)} × ${d.h.toFixed(1)} mm, ${per} per page`;
+  document.getElementById('sheetInfo').textContent = total ? `${fmt(total)} sticker${total === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}` : 'Nothing to print';
   document.getElementById('btnPrint').innerHTML = `${icon('print')}Print ${total ? fmt(total) + ' sticker' + (total === 1 ? '' : 's') : ''}`;
   // page thumbnail
   const sc = 190 / d.pw, first = Math.min(per - (c.skip % per), total);
@@ -830,7 +830,7 @@ function renderLabels(){
     Array.from({length: per}, (_, i) => `<i class="${i < c.skip % per ? 's' : i < c.skip % per + first ? '' : 'e'}"></i>`).join('')}</div>`;
   const prev = document.getElementById('labPrev');
   prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printed[k], on = labSel.has(k);
-    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'} · <a href="#" onclick="printLabels([items[${jsArg(k)}]]);return false">Print this</a></span></div>`; }).join('')
+    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'}, <a href="#" onclick="printLabels([items[${jsArg(k)}]]);return false">Print this</a></span></div>`; }).join('')
     || '<span class="muted">No stickers match. Test tablets first or change the filter.</span>';
   document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
 }
@@ -861,7 +861,7 @@ ${css}
 @media screen{body{background:#64748b}.pages{padding:14px 0}.sheet{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.35);zoom:var(--z,1)}}
 @media print{.bar{display:none}.pages{padding:0}.sheet{margin:0;box-shadow:none;zoom:1}}
 </style></head><body>
-<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'} · ${pages} page${pages === 1 ? '' : 's'} · ${esc(c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
+<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}, ${esc(c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
 <button class="p" onclick="print()">Print</button><button class="x" onclick="window.close();history.back()">Close</button></div>
 <div class="pages">${sheets}</div>
 <script>
@@ -955,7 +955,7 @@ function onCode(text){
   if (!already) setCounted(it, true);
   else if (settings.currentBox && it.boxNo !== settings.currentBox) { it.boxNo = settings.currentBox; touch(it); }
   toast((already ? 'Already counted: ' : 'Counted: ') + (it.propertyNo || it.serialNo), already ? '' : 'ok');
-  log.insertAdjacentHTML('afterbegin', `<div><span class="${already ? '' : 'ok'}">${already ? '•' : '✓'}</span><span style="flex:1"><b>${esc(it.propertyNo || it.serialNo)}</b> <span class="muted">${already ? 'already counted' : 'counted'}${it.boxNo ? ' · Box ' + esc(it.boxNo) : ''}</span></span><button class="btn sm" onclick="closeScanner();openDetail(${jsArg(keyOf(it))})">Test</button></div>`);
+  log.insertAdjacentHTML('afterbegin', `<div><span class="${already ? '' : 'ok'}">${already ? '•' : '✓'}</span><span style="flex:1"><b>${esc(it.propertyNo || it.serialNo)}</b> <span class="muted">${already ? 'already counted' : 'counted'}${it.boxNo ? ', Box ' + esc(it.boxNo) : ''}</span></span><button class="btn sm" onclick="closeScanner();openDetail(${jsArg(keyOf(it))})">Test</button></div>`);
 }
 let actx = null;
 function beep(ok){
@@ -1009,7 +1009,7 @@ async function importText(text){
     }
   }
   persist(); scheduleSync();
-  toast(`Imported: ${fmt(added)} new, ${fmt(updated)} updated · ${fmt(Object.keys(items).length)} total`, 'ok');
+  toast(`Imported: ${fmt(added)} new, ${fmt(updated)} updated, ${fmt(Object.keys(items).length)} total`, 'ok');
   refresh();
 }
 function importFile(inp){ const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f); inp.value = ''; }
@@ -1034,8 +1034,8 @@ function renderSettings(){
   document.getElementById('sUrl').value = settings.url || '';
   document.getElementById('sPin').value = settings.pin || '';
   document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Defective">Error</span>' : '<span class="badge Working">Connected</span>';
-  document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? ` · full refresh ${timeAgo(lastFull)}` : '');
-  document.getElementById('verInfo').textContent = `Version ${APP_VERSION} · last sync ${timeAgo(lastSync)}`;
+  document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? `, full refresh ${timeAgo(lastFull)}` : '');
+  document.getElementById('verInfo').textContent = `Version ${APP_VERSION}, last sync ${timeAgo(lastSync)}`;
 }
 function saveSettings(){
   settings.name = document.getElementById('sName').value.trim();
@@ -1056,7 +1056,7 @@ function readSetupHash(){
   try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); settings.url = o.u || SHEET_URL; settings.pin = o.p || ''; LS.set('ti_settings', settings); toast('Connected to the team Google Sheet', 'ok'); } catch(e){}
   history.replaceState(null, '', location.pathname);
 }
-function updateWho(){ document.getElementById('whoami').textContent = settings.name ? '· ' + settings.name : ''; }
+function updateWho(){ document.getElementById('whoami').textContent = settings.name || ''; }
 function askName(err){
   dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form">
     <p class="muted" style="margin:0">Set up this device once. Your name is recorded on every count and test.</p>
@@ -1086,8 +1086,8 @@ function updateSyncBtn(){
   const p = Object.values(items).filter(i => i._dirty).length;
   if (!settings.url || !settings.pin) { b.className = 'sync'; t.textContent = 'Not connected'; return; }
   if (syncing) { b.className = 'sync busy'; t.textContent = 'Syncing…'; return; }
-  if (!navigator.onLine) { b.className = 'sync'; t.textContent = 'No internet' + (p ? ` · ${p} pending` : ''); return; }
-  if (syncState === 'err') { b.className = 'sync err'; t.textContent = (syncError || 'Sync error') + (p ? ` · ${p} pending` : ''); return; }
+  if (!navigator.onLine) { b.className = 'sync'; t.textContent = 'No internet' + (p ? `, ${p} pending` : ''); return; }
+  if (syncState === 'err') { b.className = 'sync err'; t.textContent = (syncError || 'Sync error') + (p ? `, ${p} pending` : ''); return; }
   b.className = 'sync ' + (p ? 'busy' : 'ok');
   t.textContent = p ? `${p} pending` : 'Synced ' + (lastSync ? new Date(lastSync).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '');
 }
@@ -1101,7 +1101,7 @@ async function refreshList(){
   while (syncing) await new Promise(r => setTimeout(r, 300));
   serverTime = null; lastFull = 0;
   await sync(true);
-  if (syncState === 'ok') toast(`List refreshed · ${fmt(Object.keys(items).length)} tablets`, 'ok');
+  if (syncState === 'ok') toast(`List refreshed, ${fmt(Object.keys(items).length)} tablets`, 'ok');
   else toast('Sync failed: ' + (syncError || 'check internet and PIN'), 'bad');
   refresh();
 }
