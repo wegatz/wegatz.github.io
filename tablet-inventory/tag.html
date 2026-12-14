@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16324f">
+<title>My Tablet ID</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%2316324f%27/%3E%3Crect x=%277%27 y=%274%27 width=%2710%27 height=%2716%27 rx=%271.5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M9.5 12.5l2 2 3.5-4%27 fill=%27none%27 stroke=%27%234ade80%27 stroke-width=%271.8%27/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef2f6;color:#18212b}
+header{background:#16324f;color:#fff;padding:14px 18px;font-weight:650;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.ok{background:#d9f5e2;color:#11823b;border-radius:12px;padding:12px 14px;font-weight:650;margin-bottom:14px}
+.warn{background:#fff1c7;color:#5d4300;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+#prev{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#0d1f33;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button,a.btn{border:0;border-radius:12px;padding:15px;font:inherit;font-weight:650;background:#16324f;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+button.ghost{background:#e8ecf0;color:#18212b}
+ol{padding-left:22px;margin:6px 0}
+li{margin:6px 0}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:15px}
+.kv span{color:#637083}
+</style>
+</head>
+<body>
+<header>📱 My Tablet ID</header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script>
+'use strict';
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+const KEY = 'ti_my_tablet';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function decode(h){
+  try { const b = h.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch(e){ return null; }
+}
+// same text format as the printed sticker, so the inventory app can read it
+function qrText(t){
+  return ['TABLET INVENTORY',
+    'Property No: ' + (t.p || ''), 'Asset Tag No: ' + (t.a || ''), 'Serial No: ' + (t.s || ''),
+    t.m ? 'Model: ' + t.m : '', t.b ? 'Box No: ' + t.b : '',
+    'Status: ' + (t.st || 'NOT TESTED').toUpperCase(),
+    t.ta ? 'Tested: ' + t.ta + (t.tb ? ' by ' + t.tb : '') : ''
+  ].filter(Boolean).join('\n');
+}
+
+let tab = null;
+const m = location.hash.match(/#d=([^&]+)/);
+if (m) {
+  tab = decode(m[1]);
+  if (tab) { tab.savedAt = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(tab)); } catch(e){} }
+}
+if (!tab) { try { tab = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){} }
+// keep a clean address (no data in the URL) so this page can be bookmarked and opened offline later
+if (m) history.replaceState(null, '', location.pathname);
+
+function drawWallpaper(t){
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let W = Math.round(screen.width * dpr), H = Math.round(screen.height * dpr);
+  if (Math.max(W, H) < 1600) { const k = 1600 / Math.max(W, H); W = Math.round(W * k); H = Math.round(H * k); }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#16324f'); grd.addColorStop(1, '#0b1a2b');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  // keep everything inside a centred square so it survives portrait/landscape cropping
+  const S = Math.min(W, H), ox = (W - S) / 2, oy = (H - S) / 2;
+  const q = qrcode(0, 'M'); q.addData(qrText(t), 'Byte'); q.make();
+  const n = q.getModuleCount();
+  const box = S * 0.50, cell = Math.floor(box / (n + 4)), qs = cell * (n + 4);
+  const qx = Math.round(ox + (S - qs) / 2), qy = Math.round(oy + S * 0.30);
+  g.fillStyle = '#fff'; roundRect(g, qx - cell, qy - cell, qs + cell * 2, qs + cell * 2, cell * 1.5); g.fill();
+  g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) g.fillRect(qx + (col + 2) * cell, qy + (r + 2) * cell, cell, cell);
+  const cx = ox + S / 2;
+  g.textAlign = 'center'; g.fillStyle = '#fff';
+  g.font = `700 ${Math.round(S * 0.045)}px system-ui, sans-serif`;
+  g.fillText(t.p || t.a || t.s || '', cx, qy - S * 0.05);
+  g.font = `500 ${Math.round(S * 0.022)}px system-ui, sans-serif`; g.fillStyle = '#b9c8d8';
+  g.fillText('TABLET INVENTORY', cx, qy - S * 0.11);
+  let y = qy + qs + cell * 2 + S * 0.05;
+  g.font = `600 ${Math.round(S * 0.026)}px system-ui, sans-serif`; g.fillStyle = '#e6edf4';
+  g.fillText(`Asset: ${t.a || '—'}   ·   S/N: ${t.s || '—'}`, cx, y);
+  const st = (t.st || 'Not Tested'), working = st === 'Working';
+  y += S * 0.06;
+  g.font = `800 ${Math.round(S * 0.03)}px system-ui, sans-serif`;
+  const label = (working ? '✓ WORKING' : st.toUpperCase()) + (t.ta ? '  ·  ' + t.ta.slice(0, 10) : '');
+  const tw = g.measureText(label).width + S * 0.06, th = S * 0.055;
+  g.fillStyle = working ? '#16a34a' : (st === 'Defective' ? '#c62828' : '#6b7684');
+  roundRect(g, cx - tw / 2, y - th * 0.68, tw, th, th / 2); g.fill();
+  g.fillStyle = '#fff'; g.fillText(label, cx, y);
+  return c;
+}
+function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+const fileName = t => 'TabletID_' + String(t.p || t.a || t.s || 'tablet').replace(/[^A-Za-z0-9_-]+/g, '_') + '.png';
+let blob = null;
+
+function render(){
+  const app = document.getElementById('app');
+  if (!tab) {
+    app.innerHTML = `<div class="card"><b>Walay Tablet ID nga naka-save niining tablet.</b><p>I-scan ang QR gikan sa inventory app para ma-save ang ID.</p></div>`;
+    return;
+  }
+  const canvas = drawWallpaper(tab);
+  canvas.toBlob(b => { blob = b; document.getElementById('prev').src = URL.createObjectURL(b); }, 'image/png');
+  app.innerHTML = `
+    ${m ? '<div class="ok">✓ Na-save na ang Tablet ID niining tablet (backup #1).</div>' : '<div class="ok">✓ Kini ang naka-save nga Tablet ID niining tablet.</div>'}
+    <div class="card">
+      <img id="prev" alt="Lock screen QR">
+      <div class="btns">
+        <button onclick="saveImg()">⬇ Save image</button>
+        <button class="ghost" onclick="shareImg()">Share / Set as…</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>I-set as Lock screen:</b>
+      <ol>
+        <li>Tap <b>Save image</b>. Ma-save sa <b>Gallery / Downloads</b> (backup #2).</li>
+        <li>Ablihi ang <b>Gallery</b> → ablihi ang image <b>${esc(fileName(tab))}</b>.</li>
+        <li>Tap <b>⋮</b> (More) → <b>Set as wallpaper</b> → pili-a ang <b>Lock screen</b>.</li>
+        <li>Siguroha nga makita ang tibuok QR, dili matabunan sa orasan.</li>
+      </ol>
+      <p style="color:#637083;font-size:14px;margin-bottom:0">Backup #3: i-bookmark kini nga page sa Chrome. Bisan walay internet, ablihi lang balik ug makita gihapon ang QR.</p>
+    </div>
+    <div class="card"><div class="kv">
+      <span>Property No</span><b>${esc(tab.p || '—')}</b>
+      <span>Asset Tag No</span><b>${esc(tab.a || '—')}</b>
+      <span>Serial No</span><b>${esc(tab.s || '—')}</b>
+      ${tab.m ? `<span>Model</span><b>${esc(tab.m)}</b>` : ''}
+      ${tab.b ? `<span>Box No</span><b>${esc(tab.b)}</b>` : ''}
+      <span>Status</span><b>${esc(tab.st || 'Not Tested')}</b>
+      ${tab.ta ? `<span>Tested</span><b>${esc(tab.ta)}${tab.tb ? ' by ' + esc(tab.tb) : ''}</b>` : ''}
+    </div></div>`;
+}
+function saveImg(){
+  if (!blob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(tab);
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function shareImg(){
+  if (!blob) return;
+  const f = new File([blob], fileName(tab), {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f], title: 'Tablet ID'}); } catch(e){} }
+  else saveImg();
+}
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
