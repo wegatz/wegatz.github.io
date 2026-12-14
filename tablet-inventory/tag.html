@@ -32,7 +32,7 @@ button:focus-visible{outline:2px solid #3b6ea5;outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const KEY = 'ti_my_tablet';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -137,6 +137,10 @@ function render(){
   const app = document.getElementById('app');
   if (!tab) {
     app.innerHTML = `<div class="card"><b>No Tablet ID is saved on this tablet.</b><p>Scan the QR code shown in the inventory app to save it.</p></div>`;
+    return;
+  }
+  if (!window.qrcode) {   // QR library not downloaded yet (first open without internet)
+    app.innerHTML = `<div class="card"><b>Connect to Wi-Fi and open this page again.</b><p class="muted">The Tablet ID is saved, but the QR image needs a one-time download.</p></div>`;
     return;
   }
   const canvas = drawWallpaper(tab);
