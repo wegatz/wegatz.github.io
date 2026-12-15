@@ -271,7 +271,13 @@ function setup() {
   });
   writeRows_(data, fix);
   Logger.log('Status updated on ' + fix.length + ' row(s).');
-  // 4. Summary tab
+  // 4. colours in the Status column (replaces the old Working / Defective colours)
+  if (data.col.status !== undefined) {
+    const rng = data.sh.getRange(2, data.col.status + 1, Math.max(data.sh.getMaxRows() - 1, 1), 1);
+    const rule = function (text, bg, fg) { return SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(text).setBackground(bg).setFontColor(fg).setRanges([rng]).build(); };
+    data.sh.setConditionalFormatRules([rule('Serviceable', '#c8f0d2', '#0b6b2b'), rule('Unserviceable', '#ffd6d6', '#aa1111'), rule('Incomplete', '#fff1c2', '#7a5a00')]);
+  }
+  // 5. Summary tab
   const sm = ss.getSheetByName(SUMMARY_SHEET);
   if (sm) {
     sm.getRange('A5:B6').setValues([['Serviceable', '=COUNTIF(Tablets!K2:K,"Serviceable")'], ['Unserviceable', '=COUNTIF(Tablets!K2:K,"Unserviceable")']]);
