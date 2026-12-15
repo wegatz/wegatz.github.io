@@ -434,11 +434,18 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
         <details id="advBox"><summary class="muted small" style="cursor:pointer">Advanced</summary>
           <label class="f" style="margin-top:10px">Web app URL<input class="field" id="sUrl" onchange="saveSettings()"></label></details>
       </div></div>
-    <div class="card" id="qrCard"><div class="card-h"><div><h2>Team login QR</h2><p>Each member scans their own QR with the tablet camera, then types their name to sign in.</p></div></div>
-      <div class="card-b"><div class="row"><button class="btn primary" onclick="loadTeamQr()">Show team QR codes</button>
-        <button class="btn" id="btnPrintQr" onclick="printTeamQr()" disabled>Print all QR cards</button></div>
-        <p class="muted small" style="margin:10px 0 0">Keep the QR cards private: a QR works like that person's PIN. If a card is lost, tap New QR for that person.</p>
-        <div id="teamQr" class="tq"></div></div></div>
+    <div class="card" id="qrCard"><div class="card-h"><div><h2>Team login QR</h2><p>Everyone scans this one QR with the tablet camera, then types their full name to sign in.</p></div></div>
+      <div class="card-b">
+        <div class="qrwrap" id="teamOne" style="display:none;margin-bottom:14px"></div>
+        <div class="row"><button class="btn primary" onclick="loadTeamOne()">Show team QR</button>
+          <button class="btn" id="btnPrintOne" onclick="printTeamOne()" disabled>Print team QR</button>
+          <button class="btn" id="btnNewOne" onclick="if(confirm('Make a new team QR? The old printed QR stops working. Members already signed in stay signed in.'))loadTeamOne(true)" disabled>New team QR</button></div>
+        <p class="muted small" style="margin:10px 0 0">Show it only to your team. Admins do not use the team QR: they sign in with their PIN.</p>
+        <details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">Individual QR codes (one per member)</summary>
+          <div class="row" style="margin-top:10px"><button class="btn" onclick="loadTeamQr()">Show individual QR codes</button>
+            <button class="btn" id="btnPrintQr" onclick="printTeamQr()" disabled>Print all QR cards</button></div>
+          <p class="muted small" style="margin:10px 0 0">A personal QR works like that person's PIN. If a card is lost, tap New QR for that person.</p>
+          <div id="teamQr" class="tq"></div></details></div></div>
     <div class="card" id="listCard"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
       <div class="card-b row">
         <label class="btn"><svg class="i"><use href="#i-upload"/></svg>Import CSV<input type="file" accept=".csv,.txt,.tsv" hidden onchange="importFile(this)"></label>
@@ -469,7 +476,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.16.0';
+const APP_VERSION = '2.17.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -1165,7 +1172,7 @@ function readLoginHash(){
 }
 function askLoginName(err){
   dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form">
-    <p class="muted" style="margin:0">Type your full name to sign in with this login QR.</p>
+    <p class="muted" style="margin:0">Type your full name to sign in.</p>
     ${err ? `<div class="alert warn" style="margin:0">${icon('alert')}<div class="grow">${esc(err)}</div></div>` : ''}
     <label class="f">Your name<input class="field" id="lname" autocomplete="off" placeholder="e.g. Juan Dela Cruz" onkeydown="if(event.key==='Enter')doLogin()"></label></div>
     <div class="df"><button class="btn" onclick="pendingLogin=null;askName()">Use PIN instead</button><button class="btn primary" id="btnLogin" onclick="doLogin()">Sign in</button></div>`);
@@ -1186,9 +1193,37 @@ async function doLogin(){
     await refreshList();
   } catch (e) { askLoginName('Could not reach the Google Sheet. Check the internet and try again.'); }
 }
-async function teamCall(action, name){
+async function adminCall(action, name){
   const r = await fetch(settings.url + '?action=' + action + '&pin=' + encodeURIComponent(settings.pin) + (name ? '&name=' + encodeURIComponent(name) : '') + '&t=' + Date.now());
-  const res = await r.json(); if (!res.ok) throw new Error(res.error || 'Server error'); return res.users || [];
+  const res = await r.json(); if (!res.ok) throw new Error(res.error || 'Server error'); return res;
+}
+async function teamCall(action, name){ return (await adminCall(action, name)).users || []; }
+// one QR for the whole team
+let teamToken = '';
+async function loadTeamOne(renew){
+  if (!can('advanced')) { denied(); return; }
+  const el = document.getElementById('teamOne'); el.style.display = ''; el.innerHTML = '<p class="muted small">Loading…</p>';
+  try { teamToken = (await adminCall(renew ? 'newteamqr' : 'teamqr')).token; }
+  catch (e) { el.innerHTML = `<p class="muted small">Could not load: ${esc(e.message)}</p>`; return; }
+  el.innerHTML = `<div class="qrbox" style="width:220px;height:220px">${qrSvg(loginLink(teamToken))}</div><div style="flex:1;min-width:200px"><b>Scan to sign in</b><p class="muted small" style="margin:4px 0 0">1. Open the tablet camera and scan.<br>2. Type your full name, as saved by the Admin.<br>3. Sign in.</p></div>`;
+  document.getElementById('btnPrintOne').disabled = false; document.getElementById('btnNewOne').disabled = false;
+  if (renew) toast('New team QR made. The old one no longer works.', 'ok');
+}
+function printTeamOne(){
+  if (!teamToken) return;
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Team login QR</title><style>
+@page{size:A4;margin:15mm}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0b1b33;text-align:center}
+.h{background:#0c2b55;color:#fff;font-weight:700;font-size:7mm;padding:5mm;border-radius:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+svg{width:120mm;height:120mm;display:block;margin:10mm auto}ol{display:inline-block;text-align:left;font-size:5.5mm;line-height:1.6;margin:0}p{font-size:4mm;color:#4a5a70;margin-top:8mm}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#0c2b55;color:#fff;font:14px system-ui,sans-serif;margin-bottom:10px;text-align:left}.bar b{flex:1}.bar button{border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui,sans-serif}
+@media print{.bar{display:none}}
+</style></head><body><div class="bar"><b>Team login QR, A4</b><button onclick="print()">Print</button><button onclick="window.close();history.back()">Close</button></div>
+<div class="h">TABLET INVENTORY – TEAM SIGN IN</div>${qrSvg(loginLink(teamToken))}
+<ol><li>Open the tablet camera and scan this QR.</li><li>Type your full name.</li><li>Tap Sign in.</li></ol>
+<p>For the inventory team only. Admins sign in with their PIN.</p>
+<script>addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });<\/script></body></html>`;
+  const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
+  if (!window.open(url, '_blank')) { leaving = true; location.href = url; }
 }
 async function loadTeamQr(newFor){
   if (!can('advanced')) { denied(); return; }
