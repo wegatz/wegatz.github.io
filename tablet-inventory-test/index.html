@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c2b55">
+<title>Tablet Inventory TEST</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%275%27 fill=%27%230f2742%27/%3E%3Crect x=%277%27 y=%274%27 width=%2710%27 height=%2716%27 rx=%271.5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M9.5 12.5l2 2 3.5-4%27 fill=%27none%27 stroke=%27%2334d399%27 stroke-width=%271.8%27/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-display:swap;font-weight:100 700;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-wght-normal.woff2) format('woff2-variations'),url(https://cdn.jsdelivr.net/npm/@fontsource-variable/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-wght-normal.woff2) format('woff2')}
+:root{
+  /* PSA colours (flag blue, red, yellow), softened for screens; navy header matches the printed sticker */
+  --bg:#f0f4fb; --surface:#fff; --border:#dbe3f0; --text:#14213a; --muted:#56637a; --faint:#8592a8;
+  --brand:#3a2a55; --primary:#1d5fd1; --primary-hover:#174fb3; --primary-weak:#e5eeff; --accent:#25a0c9;
+  --psa-red:#d93b44;
+  --ok:#1f9d6b; --ok-weak:#e3f6ee; --bad:#d93b44; --bad-weak:#fdeced; --warn:#d9861a; --warn-weak:#fff3e2; --neutral-weak:#eef2f8;
+  /* solid fills */
+  --g-primary:#1d5fd1; --g-primary-h:#174fb3;
+  --g-ok:#1a8a5e; --g-bad:#cc3540;
+  --g-warn:#c87a12; --g-sky:#1f93bd;
+  --g-slate:#66738a; --g-soft:#eef3fc;
+  --lift:none;
+  --radius:8px; --shadow:none;
+  --nav-w:220px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+html{font-size:clamp(15px,.8rem + .3vw,17px)}
+body{font:1rem/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.i .d{fill:currentColor;stroke:none;opacity:.22}
+
+/* ---------- shell ---------- */
+.topbar{position:sticky;top:0;z-index:30;height:60px;background:var(--brand);border-bottom:1px solid #081f3f;color:#fff;display:flex;align-items:center;gap:12px;padding:0 20px;padding-top:env(safe-area-inset-top)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.133rem;letter-spacing:.1px;flex:1;min-width:0}
+.brand small:empty{display:none}
+.brand small{padding-left:10px;border-left:1px solid rgba(255,255,255,.25);font-weight:500;color:#b9c7d8;font-size:0.867rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:6px 14px 6px 12px;font-size:0.867rem;font-weight:550;white-space:nowrap}
+.sync .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.sync.ok .dot{background:#34d399}.sync.busy .dot{background:#fbbf24;animation:pulse 1s infinite}.sync.err .dot{background:#f87171}
+@keyframes pulse{50%{opacity:.3}}
+.nav{position:fixed;z-index:25;background:var(--surface);border-color:var(--border);display:flex}
+.nav button{border:0;background:none;color:var(--muted);display:flex;align-items:center;gap:12px;font-weight:550;font-size:0.933rem;border-radius:10px}
+.nav button.on{color:var(--primary);background:var(--primary-weak);box-shadow:inset 3px 0 0 var(--primary);font-weight:650}
+.nav .scanbtn{background:var(--g-primary);color:#fff;box-shadow:var(--lift)}
+.nav .scanbtn.on,.nav .scanbtn:hover{background:var(--g-primary-h);color:#fff}
+main{padding:24px;max-width:1240px;margin:0 auto}
+@media (min-width:1000px){
+  .nav{top:60px;bottom:0;left:0;width:var(--nav-w);flex-direction:column;gap:4px;padding:16px 12px;border-right:1px solid var(--border)}
+  .nav button{padding:11px 14px;width:100%}
+  .nav .scanbtn{order:-1;margin-bottom:12px;justify-content:center;padding:12px}
+  main{max-width:1320px;margin-left:calc(var(--nav-w) + max(0px, (100vw - var(--nav-w) - 1320px) / 2));padding:28px 32px 40px}
+}
+@media (max-width:999px){
+  .nav{bottom:0;left:0;right:0;justify-content:space-around;align-items:center;padding:6px 6px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+  .nav button.on{box-shadow:none}
+  .nav button{flex-direction:column;gap:3px;font-size:0.867rem;padding:6px 10px;min-width:64px;background:none!important}
+  .nav .scanbtn{width:56px;height:56px;min-width:0;border-radius:16px;justify-content:center;background:var(--g-primary)!important;color:#fff!important;box-shadow:0 2px 6px rgba(20,33,58,.18)}
+  .nav .scanbtn span{display:none}
+  main{padding:16px 16px 100px}
+}
+
+/* ---------- common ---------- */
+.view{display:none}.view.on{display:block}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h1{font-size:clamp(1.35rem,1.1rem + 1vw,1.75rem);line-height:1.2;margin:0;font-weight:700;letter-spacing:-.2px}
+.page-head p{margin:4px 0 0;color:var(--muted);font-size:0.933rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.card-h h2{margin:0;font-size:1rem;font-weight:650}
+.card-h p{margin:2px 0 0;color:var(--muted);font-size:0.867rem}
+.card-b{padding:20px}
+.muted{color:var(--muted)} .small{font-size:0.867rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 16px;font-weight:600;font-size:0.933rem;min-height:42px;white-space:nowrap}
+.btn{background:var(--g-soft);border-color:#d3e0f7;color:var(--primary)}
+.btn:hover{background:#e2ecfd}
+.btn.primary{background:var(--g-primary);border-color:#1a56bf;color:#fff;box-shadow:var(--lift)}.btn.primary:hover{background:var(--g-primary-h)}
+.btn.success{background:var(--g-ok);border-color:var(--g-ok);color:#fff}.btn.success:hover{background:#15734e}
+.btn.danger{background:var(--g-bad);border-color:var(--g-bad);color:#fff}
+.btn.lg{min-height:50px;padding:12px 22px;font-size:1rem}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:0.867rem}
+.btn:disabled{opacity:.5;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;outline:none}
+.field:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(12,43,85,.15)}
+textarea.field{min-height:84px;resize:vertical}
+label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
+.form{display:grid;gap:16px}
+.form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.alert{display:flex;gap:12px;align-items:center;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:0.933rem;border:1px solid}
+.alert.warn{background:var(--warn-weak);border-color:#f0d9a8;color:#6e4705}
+.alert .grow{flex:1}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:0.867rem;font-weight:650;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--neutral-weak);color:#4a5668}
+.badge.Serviceable{background:var(--ok-weak);color:var(--ok)}.badge.Unserviceable{background:var(--bad-weak);color:var(--bad)}.badge.Incomplete{background:var(--warn-weak);color:var(--warn)}
+.badge.new{background:#efeaff;color:#6a45c9}.badge.qr{background:var(--primary-weak);color:var(--primary)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:1.067rem;margin-bottom:4px}
+
+/* ---------- dashboard ---------- */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpis .kpi:first-child{grid-column:1/-1}
+@media (min-width:700px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:span 2}}
+@media (min-width:1200px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:auto}}
+.kpi{border:0;border-radius:10px;padding:16px 18px;cursor:pointer;text-align:left;color:#fff}
+.kpi:hover{filter:brightness(.94)}
+.kpi .l{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.92);font-size:0.867rem;font-weight:600}
+.kpi .l .ico{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff;background:rgba(255,255,255,.18)}
+.kpi .l .ico svg .d{opacity:.35}
+.kpi .l .ico svg{width:20px;height:20px}
+.kpi .v{margin-top:10px}
+.kpi .v{font-size:1.867rem;font-weight:700;letter-spacing:-.5px;margin-top:6px;line-height:1.1}
+.kpi .s{color:rgba(255,255,255,.85);font-size:0.867rem;margin-top:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.prog{margin-bottom:18px}.prog:last-child{margin-bottom:0}
+.prog .t{display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:8px}
+.prog .t b{font-weight:600}
+.bar{height:8px;background:#e3e9f0;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:#1a8a5e;border-radius:99px;transition:width .3s}
+.bar.blue i{background:#0a87a8}
+table.t{width:100%;border-collapse:collapse;font-size:0.933rem}
+table.t th{text-align:left;font-weight:600;color:var(--muted);font-size:0.867rem;padding:10px 14px;white-space:nowrap;border-bottom:1px solid var(--border);background:#f5f8fb}
+table.t td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.t tr:last-child td{border-bottom:0}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
+.num,table.t .num{text-align:right;font-variant-numeric:tabular-nums}
+.kpi .v,.prog b{font-variant-numeric:tabular-nums}
+
+/* ---------- tablets ---------- */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.search{flex:1;min-width:240px;position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.search input{padding-left:40px;min-height:42px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
+.chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 12px;font-size:0.867rem;font-weight:550;color:#2c3a4d;white-space:nowrap}
+.chip.on{background:var(--g-primary);border-color:#1a56bf;color:#fff}
+.chip small{color:var(--faint);margin-left:4px;font-weight:600}.chip.on small{color:#b9c7d8}
+.rows .r{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.rows .r:last-child{border-bottom:0}
+.rows .r .m{flex:1;min-width:0;cursor:pointer}
+.rows .r .m b{display:block;font-weight:600;font-size:0.967rem}
+.rows .r .m span{display:block;color:var(--muted);font-size:0.867rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows .r .b{display:flex;gap:6px;align-items:center}
+.chk{width:40px;height:40px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;display:grid;place-items:center;flex:none;color:transparent}
+.chk.on{background:var(--g-primary);border-color:#1a56bf;color:#fff}
+.dirty{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+
+/* ---------- quick find ---------- */
+.qf{position:relative}
+.qf input{font-size:1.133rem;font-weight:600;letter-spacing:.5px;padding-left:42px;min-height:48px;text-transform:uppercase}
+.qf input::placeholder{text-transform:none;letter-spacing:0;font-weight:500;font-size:1rem}
+.qf>svg{position:absolute;left:13px;top:14px;color:var(--faint)}
+.qf-res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.15);overflow:hidden;display:none}
+.qf-res.on{display:block}
+.qf-res button{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--border);background:#fff;padding:11px 14px;text-align:left}
+.qf-res button:last-child{border-bottom:0}
+.qf-res button:hover,.qf-res button.hl{background:var(--primary-weak)}
+.qf-res b{font-weight:600}.qf-res span{color:var(--muted);font-size:0.867rem}.qf-res mark{background:#f6e2b3;border-radius:3px;padding:0 1px;color:inherit}
+.qf-res .none{padding:12px 14px;color:var(--muted);font-size:0.933rem}
+.who-card{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px 10px 10px}
+.who-card .av{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:1rem;flex:none;letter-spacing:.02em}
+.who-card .who-t{min-width:0;flex:1}
+.who-card small{display:block;color:var(--muted);font-size:0.8rem;line-height:1.2}
+.who-card b{display:block;font-size:1.1rem;font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-card.none b{color:var(--warn)}
+.actionbar{display:flex;gap:12px;align-items:flex-end;padding:16px 20px}
+.actionbar label.f{flex:1;min-width:0}
+.actionbar .btn{min-height:48px}
+@media (max-width:599px){.actionbar{flex-direction:column;align-items:stretch}}
+.grid2.one{grid-template-columns:minmax(0,1fr)}.grid2.one #boxCard{display:none}
+.detail-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.detail-bar .qf{flex:1;min-width:240px}
+/* ---------- detail ---------- */
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:0.933rem;background:none;border:0;padding:4px 0;margin-bottom:8px}
+.status-hero{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:var(--radius);margin-bottom:16px;border:1px solid var(--border);background:var(--surface)}
+.status-hero .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--neutral-weak);color:#4a5668;flex:none}
+.status-hero b{display:block;font-size:1.133rem}
+.status-hero span{color:var(--muted);font-size:0.9rem}
+.status-hero.Serviceable{background:var(--ok-weak);border-color:#b8e6d2}.status-hero.Serviceable .ic{background:var(--g-ok);color:#fff}
+.status-hero.Unserviceable{background:var(--bad-weak);border-color:#f6c5c8}.status-hero.Unserviceable .ic{background:var(--g-bad);color:#fff}
+.status-hero.Incomplete{background:var(--warn-weak);border-color:#f7d8a8}.status-hero.Incomplete .ic{background:var(--g-warn);color:#fff}
+.dl{display:grid;grid-template-columns:140px 1fr;gap:12px 16px;align-items:center;font-size:0.933rem}
+.dl dt{color:var(--muted)} .dl dd{margin:0;font-weight:600;word-break:break-all}
+.toggle{display:flex;align-items:center;gap:14px;width:100%;border:1px solid var(--border);background:#fff;border-radius:var(--radius);padding:14px 16px;text-align:left;margin-top:16px}
+.toggle.on{border-color:#bcd2fb;background:var(--primary-weak)}
+.toggle b{display:block;font-size:0.967rem}.toggle span{color:var(--muted);font-size:0.867rem}
+.tg h3{font-size:0.933rem;color:var(--text);margin:18px 0 6px;font-weight:650}
+.tg h3:first-child{margin-top:0}
+.trow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--neutral-weak)}
+.trow .n{flex:1;font-size:0.933rem}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex:none;background:#fff}
+.seg button{border:0;background:none;padding:7px 14px;min-height:40px;font-size:0.867rem;font-weight:600;color:var(--muted);min-width:58px}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button:disabled{cursor:not-allowed;opacity:.75}
+.seg button.on.Pass{background:var(--g-ok);color:#fff}.seg button.on.Fail{background:var(--g-bad);color:#fff}.seg button.on.NA{background:var(--g-slate);color:#fff}
+.crit{display:inline-block;font-size:0.733rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--bad);background:var(--bad-weak);border-radius:4px;padding:1px 5px;vertical-align:1px}
+.qp{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qp .lab1{flex:none}.qp .lab1 .label{box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.qrwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.qrbox{width:132px;height:132px;flex:none;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff}
+.qrbox svg{width:100%;height:100%;display:block}
+
+/* ---------- modal / scanner / toast ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.dialog{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.dialog .dh{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.dialog .dh h2{margin:0;font-size:1.133rem}
+.dialog .db{padding:20px 22px}
+.dialog .df{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.x{border:0;background:none;color:var(--muted);padding:4px}
+#scanModal .dialog{max-width:680px}
+.dialog:has(.sendqr){max-width:640px}
+.sq-grid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:24px;align-items:center}
+.sq-code{margin:0;padding:12px 12px 10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:center}
+.sq-code svg{display:block;width:100%;height:auto}
+.sq-code figcaption{margin-top:6px;font-size:0.867rem;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:st;display:grid;gap:16px}
+.steps li{counter-increment:st;display:grid;grid-template-columns:32px 1fr;column-gap:12px}
+.steps li::before{content:counter(st);grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary-weak);color:var(--primary);font-weight:700;font-size:0.933rem}
+.steps b{font-weight:650}.steps span{color:var(--muted);font-size:0.9rem}
+@media (max-width:560px){.sq-grid{grid-template-columns:1fr}.sq-code{width:min(100%,280px);margin:0 auto}}
+.seg-tabs{display:flex;background:var(--neutral-weak);border-radius:10px;padding:4px;margin-bottom:14px}
+.seg-tabs button{flex:1;border:0;background:none;border-radius:8px;padding:9px;font-weight:600;font-size:0.933rem;color:var(--muted)}
+.seg-tabs button.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
+.cam{position:relative;background:#0b1220;border-radius:12px;overflow:hidden;height:min(44vh,400px)}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:16% 20%;border:2px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
+.cam .msg{position:absolute;left:0;right:0;bottom:0;padding:10px;color:#fff;text-align:center;font-size:0.9rem;font-weight:550;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.log{max-height:170px;overflow:auto;margin-top:12px;border:1px solid var(--border);border-radius:10px}
+.log:empty{display:none}
+.log div{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:0.9rem}
+.log div:last-child{border-bottom:0}
+.log .ok{color:var(--ok);font-weight:700}.log .bad{color:var(--bad);font-weight:700}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:var(--text);color:#fff;padding:11px 18px;border-radius:10px;font-size:0.933rem;font-weight:550;opacity:0;transition:.2s;z-index:60;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(15,23,42,.25)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.ok{background:var(--g-ok)}#toast.bad{background:var(--g-bad)}
+@media (min-width:1000px){#toast{bottom:28px;left:calc(50% + var(--nav-w)/2)}}
+
+/* ---------- small screens ---------- */
+@media (max-width:599px){
+  .topbar{padding:0 14px}
+  .brand{white-space:nowrap}
+  .brand small{display:none}
+  table.t th,table.t td{padding:10px 8px}
+  table.t th:first-child,table.t td:first-child{padding-left:16px}
+  .brand{font-size:1rem}
+  .sync{padding:6px 10px;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+  .page-head{align-items:stretch}
+  .page-head>.btn,.page-head>.who-card{width:100%}
+  .card-h,.card-b{padding-left:16px;padding-right:16px}
+  .detail-bar .qf{order:3;flex-basis:100%}
+  .detail-bar .btn.primary{margin-left:auto}
+  .dl{grid-template-columns:1fr;gap:2px}
+  .dl dd{margin-bottom:10px}
+  .rows .r .b{flex-direction:column;align-items:flex-end}
+  .trow .n{min-width:0}
+  .seg button{min-width:50px;padding:7px 10px}
+  .dialog .df .btn{flex:1}
+}
+
+/* ---------- labels ---------- */
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start}
+@media (max-width:760px){.lab-grid{grid-template-columns:1fr}}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets .chip{cursor:pointer}
+.sheetmini{background:#fff;border:1px solid #cbd5e1;box-shadow:var(--shadow);margin:0 auto;display:grid;box-sizing:border-box}
+.sheetmini i{background:#e6edf6;border:1px solid #9fb5d0;border-radius:1px}
+.sheetmini i.s{background:#f1f5f9;border:1px dashed #cbd5e1}
+.sheetmini i.e{background:#fff;border:1px dashed #e2e8f0}
+.labprev{display:flex;flex-wrap:wrap;gap:12px;background:var(--neutral-weak);padding:16px;border-radius:10px}
+.labprev .lw{display:flex;flex-direction:column;gap:5px;position:relative}
+.labprev .label{box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer}
+.labprev .lw.sel .label{outline:2.5px solid var(--primary);outline-offset:2px}
+.labprev .lw>span{font-size:0.867rem;color:var(--muted);padding-left:2px;display:flex;gap:6px;align-items:center}
+.labprev .lw>span.p{color:var(--ok);font-weight:600}
+.labprev .lw input{width:16px;height:16px;margin:0;accent-color:var(--primary)}
+.label{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#0b1b33;font-family:Arial,Helvetica,sans-serif;page-break-inside:avoid;break-inside:avoid}
+.label.cut{border:0.2mm dashed #9aa5b4}
+.label .l-hd{background:#0c2b55;color:#fff;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:0.6mm;flex:none}
+.label .l-md{font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;border-bottom:0.25mm solid #0c2b55;flex:none;letter-spacing:.02em}
+.label .l-bd{display:flex;flex:none;min-height:0}
+.label .lq{flex:none}
+.label .lq svg{width:100%;height:100%;display:block}
+.label .l-fl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.label .l-fl div{display:flex;flex-direction:column;line-height:1.05;white-space:nowrap;overflow:hidden}
+.label .l-fl span{color:#4a5a70;font-weight:700;letter-spacing:.04em}
+.label .l-fl b{font-weight:800;color:#000}
+.label .l-st{flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.06em;border-radius:0.6mm;white-space:nowrap;border:0.35mm solid #0c2b55;color:#0c2b55}
+.label .l-st.Serviceable{background:#0c2b55;color:#fff}
+.label .l-st.Unserviceable{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
+.sheet{box-sizing:border-box;display:grid;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path class="d" d="M4 10.2 12 3.8l8 6.4V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9.2"/><path d="M10 20.5v-5a2 2 0 0 1 4 0v5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect class="d" x="3" y="4" width="18" height="16" rx="3"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h9M8 12h9M8 15h6"/><path d="M5.6 9h.01M5.6 12h.01M5.6 15h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><rect class="d" x="6" y="6" width="12" height="12" rx="2.5"/><path d="M3.5 8V6a2.5 2.5 0 0 1 2.5-2.5h2M16 3.5h2A2.5 2.5 0 0 1 20.5 6v2M20.5 16v2a2.5 2.5 0 0 1-2.5 2.5h-2M8 20.5H6A2.5 2.5 0 0 1 3.5 18v-2"/><path d="M7.5 12h9"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><rect class="d" x="3" y="9" width="18" height="9" rx="2.5"/><path d="M7 9V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V9"/><path d="M7 17H5.5A2.5 2.5 0 0 1 3 14.5v-3A2.5 2.5 0 0 1 5.5 9h13a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5H17"/><rect x="7" y="14" width="10" height="7" rx="1.5"/><path d="M17.5 12h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path class="d" d="M12 2.8l2 1.7 2.6-.3 1 2.4 2.4 1-.3 2.6 1.7 2-1.7 2 .3 2.6-2.4 1-1 2.4-2.6-.3-2 1.7-2-1.7-2.6.3-1-2.4-2.4-1 .3-2.6L2.8 12l1.7-2-.3-2.6 2.4-1 1-2.4 2.6.3z"/><path d="M12 2.8l2 1.7 2.6-.3 1 2.4 2.4 1-.3 2.6 1.7 2-1.7 2 .3 2.6-2.4 1-1 2.4-2.6-.3-2 1.7-2-1.7-2.6.3-1-2.4-2.4-1 .3-2.6L2.8 12l1.7-2-.3-2.6 2.4-1 1-2.4 2.6.3z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M17.5 6.5l-11 11M6.5 6.5l11 11" stroke-width="2.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle class="d" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 18l-6-6 6-6" stroke-width="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect class="d" x="5" y="2.5" width="14" height="19" rx="3"/><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 18.5h3"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path class="d" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><rect class="d" x="3.5" y="14" width="17" height="6.5" rx="2"/><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5"/><path d="M3.5 15v3a2.5 2.5 0 0 0 2.5 2.5h12a2.5 2.5 0 0 0 2.5-2.5v-3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><rect class="d" x="3.5" y="14" width="17" height="6.5" rx="2"/><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M3.5 15v3a2.5 2.5 0 0 0 2.5 2.5h12a2.5 2.5 0 0 0 2.5-2.5v-3"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><svg class="i" style="width:24px;height:24px"><use href="#i-phone"/></svg>Tablet Inventory <span style="background:#d93b44;border-radius:6px;padding:1px 8px;font-size:.8rem">TEST</span> <small id="whoami"></small></div>
+  <button id="syncBtn" class="sync" onclick="refreshList()" title="Tap to refresh the full list from Google Sheet"><span class="dot"></span><span id="syncTxt">Not connected</span></button>
+</header>
+
+<nav class="nav">
+  <button data-v="home" class="on" onclick="go('home')"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
+  <button data-v="list" onclick="go('list')"><svg class="i"><use href="#i-list"/></svg><span>Tablets</span></button>
+  <button class="scanbtn" onclick="openScanner('count')"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
+  <button data-v="labels" onclick="go('labels')"><svg class="i"><use href="#i-print"/></svg><span>Labels</span></button>
+  <button data-v="settings" onclick="go('settings')"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view on" id="v-home">
+    <div class="page-head"><div><h1>Dashboard</h1><p id="homeSub"></p></div>
+      <div class="who-card"><span class="av" id="homeAv"></span><div class="who-t"><small id="homeRole">Inventory by</small><b id="homeWho"></b></div>
+        <button class="btn sm" onclick="signOut()">Sign out</button></div></div>
+    <div id="homeAlert"></div>
+    <div class="card actionbar">
+      <label class="f" for="qfHome">Find a tablet by the last 4 characters of its serial no. or asset tag
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" id="qfHome" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 04NV" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div></label>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2" id="homeGrid">
+      <div class="card"><div class="card-h"><div><h2>Progress</h2></div></div>
+        <div class="card-b">
+          <div class="prog"><div class="t"><span>Physical count</span><b id="pCount"></b></div><div class="bar blue"><i id="bCount"></i></div></div>
+          <div class="prog"><div class="t"><span>Functionality tested</span><b id="pTest"></b></div><div class="bar"><i id="bTest"></i></div></div>
+        </div></div>
+      <div class="card" id="boxCard"><div class="card-h"><div><h2>By box</h2><p>Tap a box to see its tablets</p></div></div>
+        <div id="boxTable"></div></div>
+    </div>
+  </section>
+
+  <!-- TABLETS -->
+  <section class="view" id="v-list">
+    <div class="page-head"><div><h1>Tablets</h1><p id="listSub"></p></div>
+      <button class="btn" onclick="openAdd()"><svg class="i"><use href="#i-plus"/></svg>Add tablet</button></div>
+    <div class="toolbar"><div class="search"><svg class="i"><use href="#i-search"/></svg>
+      <input class="field" id="q" type="search" placeholder="Search property no., asset tag, serial no. or box" oninput="listLimit=200;renderList()"></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="card"><div class="rows" id="list"></div></div>
+    <div id="more" style="text-align:center"></div>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="view" id="v-detail"></section>
+
+  <!-- LABELS -->
+  <section class="view" id="v-labels">
+    <div class="page-head"><div><h1>Labels</h1><p>Print many stickers on full sheets. For one tablet, use Print this: it prints on one pre-cut sticker.</p></div>
+      <button class="btn primary lg" id="btnPrint" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print</button></div>
+    <div class="card"><div class="card-h"><div><h2>1. Stickers to print</h2><p id="labInfo"></p></div></div>
+      <div class="card-b form two">
+        <label class="f">Tablets
+          <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labSel.clear();labLimit=60;renderLabels()">
+            <option value="Serviceable">All serviceable</option>
+            <option value="nolabel">Serviceable — not yet printed</option>
+            <option value="Unserviceable">Unserviceable</option>
+            <option value="counted">All counted</option>
+            <option value="all">All tablets</option>
+          </select></label>
+        <label class="f">Find
+          <input class="field" id="labQ" type="search" autocapitalize="characters" placeholder="Last 4 of serial, asset tag or box no." oninput="labLimit=60;renderLabels()"></label>
+      </div>
+      <div class="card-b row" style="padding-top:0"><button class="btn sm" onclick="selectShown()">Select all shown</button><button class="btn sm" onclick="labSel.clear();renderLabels()">Clear selection</button>
+        <span class="muted small" id="selInfo"></span></div></div>
+    <div class="card"><div class="card-h"><div><h2>2. Page setup</h2><p id="pageInfo"></p></div></div>
+      <div class="card-b lab-grid">
+        <div class="form">
+          <div class="form two">
+            <label class="f">Paper size
+              <select class="field" id="pPaper" onchange="readPage()">
+                <option value="A4">A4 (210 × 297 mm)</option>
+                <option value="Letter">Short / Letter (8.5 × 11 in)</option>
+                <option value="Long">Long (8.5 × 13 in)</option>
+                <option value="Legal">Legal (8.5 × 14 in)</option>
+              </select></label>
+            <label class="f">Copies of each sticker<input class="field" id="pCopies" type="number" min="1" max="10" onchange="readPage()"></label>
+          </div>
+          <div><div class="small muted" style="font-weight:600;margin-bottom:6px">Stickers per page</div><div class="presets" id="presets"></div></div>
+          <div class="form two">
+            <label class="f">Columns<input class="field" id="pCols" type="number" min="1" max="8" onchange="readPage()"></label>
+            <label class="f">Rows<input class="field" id="pRows" type="number" min="1" max="20" onchange="readPage()"></label>
+            <label class="f">Page margin (mm)<input class="field" id="pMargin" type="number" min="0" max="30" step="0.5" onchange="readPage()"></label>
+            <label class="f">Space between stickers (mm)<input class="field" id="pGap" type="number" min="0" max="15" step="0.5" onchange="readPage()"></label>
+            <label class="f">Skip positions on first page<input class="field" id="pSkip" type="number" min="0" onchange="readPage()" title="Use a partly used sticker sheet"></label>
+            <label class="f" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="pCut" onchange="readPage()" style="width:18px;height:18px"> Print cut lines</span></label>
+          </div>
+        </div>
+        <div><div id="sheetMini"></div><p class="muted small" style="text-align:center;margin:8px 0 0" id="sheetInfo"></p></div>
+      </div></div>
+    <div class="card"><div class="card-h"><div><h2>3. Preview</h2><p>Actual size. Tap a sticker to select it; nothing selected = print all shown in the list.</p></div></div>
+      <div class="card-b"><div class="labprev" id="labPrev"></div><div id="labMore" style="text-align:center"></div></div></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="page-head"><div><h1>Settings</h1><p>Device and team configuration.</p></div></div>
+    <div class="card"><div class="card-h"><div><h2>Signed in</h2><p>Your name and role come from the Users tab of the Google Sheet.</p></div><span id="connBadge"></span></div>
+      <div class="card-b form">
+        <div class="who-card" style="border:0;padding:0"><span class="av" id="setAv"></span><div class="who-t"><small id="setRole"></small><b id="setName"></b></div></div>
+        <div class="row"><button class="btn primary" onclick="refreshList()">Download latest list</button>
+          <button class="btn" onclick="showSetupLink()">Team setup QR</button>
+          <button class="btn" onclick="signOut()">Sign out</button></div>
+        <div id="setupLink"></div>
+        <details id="advBox"><summary class="muted small" style="cursor:pointer">Advanced</summary>
+          <label class="f" style="margin-top:10px">Web app URL<input class="field" id="sUrl" onchange="saveSettings()"></label></details>
+      </div></div>
+    <div class="card" id="listCard"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
+      <div class="card-b row">
+        <label class="btn"><svg class="i"><use href="#i-upload"/></svg>Import CSV<input type="file" accept=".csv,.txt,.tsv" hidden onchange="importFile(this)"></label>
+        <button class="btn" onclick="exportCsv()"><svg class="i"><use href="#i-download"/></svg>Export results (CSV)</button>
+      </div>
+      <p class="muted small" style="margin:-8px 20px 18px">CSV columns: Property No, Asset Tag No, Serial No (optional: Model, Location, Box No). Importing never overwrites counts or test results.</p></div>
+    <div class="card"><div class="card-h"><div><h2>Device data</h2><p id="verInfo"></p></div>
+      <button class="btn danger sm" onclick="resetLocal()">Clear this device</button></div></div>
+  </section>
+</main>
+
+<!-- Scanner -->
+<div class="modal" id="scanModal"><div class="dialog">
+  <div class="dh"><h2>Scan</h2><button class="x" onclick="closeScanner()" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <div class="seg-tabs"><button id="mCount" onclick="setScanMode('count')">Count</button><button id="mFind" onclick="setScanMode('find')">Find &amp; test</button></div>
+    <div id="boxRow" class="row" style="margin-bottom:12px"><label class="f" style="flex:1">Current box (optional)<input class="field" id="curBox" placeholder="e.g. B-001" oninput="settings.currentBox=this.value.trim().toUpperCase();LS.set('ti_settings',settings)"></label></div>
+    <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div class="msg" id="scanMsg">Starting camera…</div></div>
+    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="field" id="manualCode" placeholder="Or type the last 4 of the serial / asset tag" autocapitalize="characters" onkeydown="if(event.key==='Enter')manualScan()"><button class="btn primary" onclick="manualScan()">Go</button></div>
+    <div class="log" id="scanLog"></div>
+  </div>
+  <div class="df"><button class="btn" onclick="closeScanner()">Done</button></div>
+</div></div>
+
+<div class="modal" id="dlg"><div class="dialog" id="dlgBody"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+<script>
+'use strict';
+const APP_VERSION = '2.15.0';
+const SHEET_URL = '';   // TEST COPY: the test Sheet's web app URL is entered at sign-in
+if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
+
+const TESTS = [
+  {g:'Power & battery', items:[['t_power','Powers on'],['t_battery','Battery holds charge'],['t_charging','Charging port']]},
+  {g:'Display', items:[['t_screen','Screen display'],['t_touch','Touchscreen']]},
+  {g:'Camera & audio', items:[['t_camF','Front camera'],['t_camR','Rear camera'],['t_speaker','Speaker'],['t_mic','Microphone']]},
+  {g:'Connectivity', items:[['t_wifi','Wi-Fi'],['t_bt','Bluetooth'],['t_gps','GPS']]}
+];
+const TEST_KEYS = TESTS.flatMap(g => g.items.map(i => i[0]));
+// a Fail in any of these makes the tablet UNSERVICEABLE (power, battery, charging port, camera, Wi-Fi, Bluetooth, GPS)
+const CRITICAL = ['t_power','t_battery','t_charging','t_camF','t_camR','t_wifi','t_bt','t_gps'];
+const TEST_LABEL = Object.fromEntries(TESTS.flatMap(g => g.items));
+const minorFails = it => TEST_KEYS.filter(k => !CRITICAL.includes(k) && it[k] === 'Fail').map(k => TEST_LABEL[k]);
+const SHEET_TEST_NAMES = {t_power:'Power On',t_battery:'Battery Holds Charge',t_charging:'Charging Port',t_screen:'Screen Display',t_touch:'Touchscreen',t_camF:'Front Camera',t_camR:'Rear Camera',t_speaker:'Speaker',t_mic:'Microphone',t_wifi:'WiFi',t_bt:'Bluetooth',t_gps:'GPS'};
+const FIELDS = [
+  ['propertyNo','Property No'],['assetTag','Asset Tag No'],['serialNo','Serial No'],['model','Brand / Model'],['location','Location / Assigned To'],['boxNo','Box No'],
+  ['inMaster','In Master List'],['counted','Counted'],['countedBy','Counted By'],['countedAt','Counted At'],['status','Status'],
+  ...TEST_KEYS.map(k => [k, SHEET_TEST_NAMES[k]]),
+  ['remarks','Remarks'],['testedBy','Tested By'],['testedAt','Tested At'],['lockQr','Lock Screen QR'],['updatedBy','Last Updated By'],['updatedAt','Last Updated']
+];
+
+/* ---------------- storage ---------------- */
+// the test copy (tablet-inventory-test/) keeps its own data, so testing never mixes with the live list
+const NS = /-test\//.test(location.pathname) ? 'tit_' : 'ti_';
+const nsKey = k => k.replace(/^ti_/, NS);
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(nsKey(k)); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(nsKey(k), JSON.stringify(v)); } catch(e){ toast('Device storage is full', 'bad'); } }
+};
+const LEGACY_STATUS_SETTING = {Working: 'Serviceable', Defective: 'Unserviceable'};
+let items = LS.get('ti_items', {});
+let settings = LS.get('ti_settings', {url:'', pin:'', name:'', labelSize:'60x30'});
+if (!settings.url) settings.url = SHEET_URL;
+if (LEGACY_STATUS_SETTING[settings.labWhich]) settings.labWhich = LEGACY_STATUS_SETTING[settings.labWhich];
+let printed = LS.get('ti_printed', {});
+let lastSync = LS.get('ti_lastSync', null);
+let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
+let syncState = 'off', syncError = '';
+function persist(){ LS.set('ti_items', items); }
+// asset tags carry six leading zeros (e.g. 000000327707); older data and imports without them are corrected
+const normAsset = v => { v = String(v == null ? '' : v).trim(); return /^\d{6}$/.test(v) ? '000000' + v : v; };
+Object.values(items).forEach(it => { it.assetTag = normAsset(it.assetTag); });
+
+const keyOf = o => String(o.serialNo || o.assetTag || o.propertyNo || '').trim().toUpperCase();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jsArg = v => esc(JSON.stringify(String(v)));
+const pad = n => String(n).padStart(2,'0');
+function nowHuman(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const nowIso = () => new Date().toISOString();
+// older rows in the Sheet still say Working / Defective
+const LEGACY_STATUS = {Working: 'Serviceable', Defective: 'Unserviceable'};
+// status always follows the current rule, so old results are re-judged without re-testing
+const statusOf = it => { const c = computeStatus(it); return c !== 'Not Tested' ? c : (LEGACY_STATUS[it.status] || it.status || 'Not Tested'); };
+const fmt = n => Number(n).toLocaleString();
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const timeAgo = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : new Date(t).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); };
+
+function computeStatus(it){
+  const v = TEST_KEYS.map(k => it[k] || '');
+  if (CRITICAL.some(k => it[k] === 'Fail')) return 'Unserviceable';   // one critical fail is enough
+  if (v.includes('Fail') && v.every(x => x)) return 'Serviceable';      // only minor items failed
+  if (v.every(x => !x) || v.every(x => x === 'N/A')) return 'Not Tested';
+  if (v.every(x => x) && v.includes('Pass')) return 'Serviceable';
+  return 'Incomplete';
+}
+/* ---------------- roles (the Google Sheet checks these too) ---------------- */
+const ROLE_CAN = {
+  Admin:   {count:1, test:1, add:1, details:1, import:1, export:1, advanced:1},
+  Tester:  {count:1, test:1, add:1, details:1},
+  Counter: {count:1, add:1}
+};
+// no role yet (older Sheet script) = everything, as before
+const can = what => !settings.role || !!(ROLE_CAN[settings.role] || {})[what];
+function denied(){ toast('Not allowed for ' + settings.role + '. Ask an Admin or Tester.', 'bad'); }
+function touch(it){ it._import = false; it.updatedAt = nowIso(); it.updatedBy = settings.name || ''; it._dirty = true; items[keyOf(it)] = it; persist(); scheduleSync(); }
+
+/* ---------------- navigation ---------------- */
+let current = 'home', detailKey = null;
+function go(v, keepScroll){
+  current = v;
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('.nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'detail' && b.dataset.v === 'list')));
+  if (v === 'home') renderHome();
+  if (v === 'list') renderList();
+  if (v === 'labels') renderLabels();
+  if (v === 'settings') renderSettings();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+function refresh(){ if (current === 'detail') renderDetail(); else go(current, true); updateSyncBtn(); }
+
+/* ---------------- dashboard ---------------- */
+function counts(){
+  const all = Object.values(items);
+  const c = {total: all.length, counted:0, Serviceable:0, Unserviceable:0, Incomplete:0, notTested:0, notInList:0, pending:0, lock:0};
+  all.forEach(it => {
+    if (it.counted === 'Yes') c.counted++;
+    const s = statusOf(it);
+    if (s === 'Serviceable') c.Serviceable++; else if (s === 'Unserviceable') c.Unserviceable++; else if (s === 'Incomplete') c.Incomplete++; else c.notTested++;
+    if (it.inMaster === 'No') c.notInList++;
+    if (it._dirty) c.pending++;
+    if (it.lockQr) c.lock++;
+  });
+  return c;
+}
+function renderHome(){
+  const c = counts();
+  document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets, ${settings.pin ? 'list refreshed ' + timeAgo(lastFull) : 'not connected'}` : 'No tablets loaded yet';
+  let a = '';
+  if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Sign in with your PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Sign in</button></div>`;
+  else if (!c.total) a = `<div class="alert warn">${icon('alert')}<div class="grow">No tablets on this device yet.</div><button class="btn sm" onclick="refreshList()">Download list</button></div>`;
+  document.getElementById('homeAlert').innerHTML = a;
+  const tested = c.Serviceable + c.Unserviceable;
+  const K = (l, v, s, ic, bg, f) => `<button class="kpi" style="background:${bg}" onclick="listFilter='${f}';go('list')"><div class="l"><span class="ico">${icon(ic)}</span>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
+  // one colour family per tile: blue, cyan, green, red, violet
+  document.getElementById('kpis').innerHTML =
+    K('Total tablets', c.total, c.notInList ? `${fmt(c.notInList)} not in master list` : 'Master list', 'phone', '#1d5fd1', 'all') +
+    K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, 'list', '#0a87a8', 'counted') +
+    K('Serviceable', c.Serviceable, `${pct(c.Serviceable, tested)}% of tested`, 'check', '#1a8a5e', 'Serviceable') +
+    K('Unserviceable', c.Unserviceable, `${pct(c.Unserviceable, tested)}% of tested`, 'x', '#cc3540', 'Unserviceable') +
+    K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', 'dash', '#5a4fcf', 'untested');
+  const P = (id, a2, b2) => { document.getElementById('p' + id).textContent = `${fmt(a2)} of ${fmt(b2)} (${pct(a2, b2)}%)`; document.getElementById('b' + id).style.width = pct(a2, b2) + '%'; };
+  P('Count', c.counted, c.total); P('Test', tested, c.total);
+  const boxes = {};
+  Object.values(items).forEach(it => { if (!it.boxNo) return; const o = boxes[it.boxNo] = boxes[it.boxNo] || {t:0, c:0, w:0, d:0};
+    o.t++; if (it.counted === 'Yes') o.c++; const s = statusOf(it); if (s === 'Serviceable') o.w++; if (s === 'Unserviceable') o.d++; });
+  const keys = Object.keys(boxes).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  document.getElementById('homeGrid').classList.toggle('one', !keys.length);
+  document.getElementById('boxTable').innerHTML = keys.length ? `<div style="max-height:320px;overflow:auto"><table class="t">
+    <tr><th>Box</th><th class="num">Tablets</th><th class="num">Serviceable</th><th class="num">Unserviceable</th><th class="num">Done</th></tr>
+    ${keys.map(b => { const o = boxes[b], p = pct(o.w + o.d, o.t);
+      return `<tr class="click" onclick="document.getElementById('q').value=${jsArg(b)};listFilter='all';go('list')"><td><b>${esc(b)}</b></td><td class="num">${o.t}</td><td class="num" style="color:var(--ok)">${o.w}</td><td class="num" style="color:var(--bad)">${o.d}</td><td class="num">${p === 100 ? '<span class="badge Serviceable">Done</span>' : p + '%'}</td></tr>`; }).join('')}</table></div>`
+    : `<div class="empty small">Boxes appear here once you set a <b style="display:inline;font-size:inherit">Current box</b> while counting.</div>`;
+}
+
+/* ---------------- tablets list ---------------- */
+let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [];
+const FILTERS = [
+  ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
+  ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
+  ['Serviceable','Serviceable', it => statusOf(it) === 'Serviceable'], ['Unserviceable','Unserviceable', it => statusOf(it) === 'Unserviceable'],
+  ['notInList','Not in master list', it => it.inMaster === 'No'], ['pending','Not synced', it => it._dirty]
+];
+function sortItems(arr){ return arr.sort((a,b) => String(a.propertyNo||a.assetTag||a.serialNo).localeCompare(String(b.propertyNo||b.assetTag||b.serialNo), undefined, {numeric:true})); }
+const statusBadge = s => `<span class="badge ${s.replace(' ','')}">${esc(s)}</span>`;
+function renderList(){
+  const all = Object.values(items);
+  document.getElementById('listSub').textContent = `${fmt(all.length)} tablets on this device`;
+  document.getElementById('chips').innerHTML = FILTERS.map(f => { const n = all.filter(f[2]).length;
+    return (n || f[0] === listFilter || ['all','notcounted','counted','untested','Serviceable','Unserviceable'].includes(f[0])) ? `<button class="chip ${listFilter === f[0] ? 'on' : ''}" onclick="listFilter='${f[0]}';listLimit=200;renderList()">${f[1]}<small>${fmt(n)}</small></button>` : ''; }).join('');
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const fn = (FILTERS.find(f => f[0] === listFilter) || FILTERS[0])[2];
+  const arr = sortItems(all.filter(fn).filter(it => !q || [it.propertyNo,it.assetTag,it.serialNo,it.model,it.location,it.boxNo].join(' ').toLowerCase().includes(q)));
+  lastListKeys = arr.map(keyOf);
+  const el = document.getElementById('list');
+  if (!arr.length) { el.innerHTML = `<div class="empty"><b>No tablets found</b>Try another search or filter.</div>`; document.getElementById('more').innerHTML = ''; return; }
+  el.innerHTML = arr.slice(0, listLimit).map(it => { const k = keyOf(it);
+    return `<div class="r">
+      <button class="chk ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})" title="Mark as counted">${icon('check')}</button>
+      <div class="m" onclick="openDetail(${jsArg(k)},true)"><b>${esc(it.propertyNo || it.serialNo || '—')}</b>
+        <span>Asset ${esc(it.assetTag || '—')}&emsp;S/N ${esc(it.serialNo || '—')}${it.boxNo ? '&emsp;Box ' + esc(it.boxNo) : ''}</span></div>
+      <div class="b">${it.inMaster === 'No' ? '<span class="badge new">Not in list</span>' : ''}${it.lockQr ? `<span class="badge qr" title="QR saved on the tablet">${icon('phone','width:13px;height:13px')}QR</span>` : ''}${statusBadge(statusOf(it))}${it._dirty ? '<span class="dirty" title="Not synced yet"></span>' : ''}</div>
+    </div>`; }).join('');
+  document.getElementById('more').innerHTML = arr.length > listLimit
+    ? `<button class="btn" style="margin-bottom:16px" onclick="listLimit+=300;renderList()">Show more (${fmt(arr.length - listLimit)} remaining)</button>`
+    : `<p class="muted small">${fmt(arr.length)} tablet${arr.length === 1 ? '' : 's'}</p>`;
+}
+function setCounted(it, yes){
+  if (yes && settings.currentBox && scanMode === 'count' && document.getElementById('scanModal').classList.contains('on')) it.boxNo = settings.currentBox;
+  it.counted = yes ? 'Yes' : '';
+  it.countedBy = yes ? (settings.name || '') : '';
+  it.countedAt = yes ? nowHuman() : '';
+  touch(it);
+}
+function toggleCounted(k){ const it = items[k]; if (!it) return; setCounted(it, it.counted !== 'Yes'); refresh(); }
+
+/* ---------------- detail ---------------- */
+function openDetail(k, fromList){
+  if (fromList && lastListKeys.includes(k)) navKeys = lastListKeys.slice();
+  else if (!navKeys.includes(k)) navKeys = sortItems(Object.values(items)).map(keyOf);
+  detailKey = k; go('detail'); renderDetail();
+}
+function navTo(step){ const i = navKeys.indexOf(detailKey), k = navKeys[i + step]; if (k && items[k]) { detailKey = k; renderDetail(); window.scrollTo(0, 0); } }
+
+/* ---------------- quick find ---------------- */
+function quickMatches(q){
+  q = String(q || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (q.length < 3) return [];
+  const all = Object.values(items), U = x => String(x || '').trim().toUpperCase();
+  const exact = all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x) === q));
+  if (exact.length) return exact;
+  const ends = all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x).endsWith(q)));
+  if (ends.length) return sortItems(ends);
+  return sortItems(all.filter(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => U(x).includes(q))));
+}
+const markTail = (v, q) => { v = String(v || ''); const i = v.toUpperCase().lastIndexOf(q); return i < 0 ? esc(v) : esc(v.slice(0, i)) + '<mark>' + esc(v.slice(i, i + q.length)) + '</mark>' + esc(v.slice(i + q.length)); };
+function quickFind(inp, enter){
+  const res = inp.parentElement.querySelector('.qf-res'), q = inp.value.trim().toUpperCase().replace(/\s+/g, '');
+  if (q.length < 3) { res.classList.remove('on'); res.innerHTML = ''; return; }
+  const m = quickMatches(q);
+  const unique = m.length === 1 && (q.length >= 4 || [m[0].serialNo, m[0].assetTag, m[0].propertyNo].some(x => String(x || '').toUpperCase() === q));
+  if (unique || (enter && m.length)) { inp.value = ''; res.classList.remove('on'); res.innerHTML = ''; inp.blur(); beep(true); openDetail(keyOf(m[0])); return; }
+  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');openDetail(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)}, Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
+    : `<div class="none">No tablet ends with “${esc(q)}”.</div>`;
+  res.classList.add('on');
+}
+function qfKey(e, inp){ if (e.key === 'Enter') quickFind(inp, true); if (e.key === 'Escape') { inp.value = ''; quickFind(inp); } }
+document.addEventListener('click', e => { if (!e.target.closest('.qf')) document.querySelectorAll('.qf-res.on').forEach(r => r.classList.remove('on')); });
+function renderDetail(){
+  const it = items[detailKey], el = document.getElementById('v-detail');
+  if (!it) { el.innerHTML = '<div class="empty"><b>Tablet not found</b></div>'; return; }
+  const s = statusOf(it), k = keyOf(it);
+  const minor = minorFails(it), failedCrit = CRITICAL.filter(x => it[x] === 'Fail').map(x => TEST_LABEL[x]);
+  const hero = {Serviceable:['check','Serviceable', minor.length ? 'Minor issue: ' + minor.join(', ') : 'All tests passed'], Unserviceable:['x','Unserviceable','Failed: ' + failedCrit.join(', ')], Incomplete:['dash','Incomplete','Some tests are still missing']}[s] || ['dash','Not tested','Run the functionality test below'];
+  el.innerHTML = `
+    <div class="detail-bar">
+      <button class="btn" onclick="go('list')">${icon('back')}Tablets</button>
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Next tablet: last 4 of serial" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
+      ${navKeys.indexOf(detailKey) > 0 ? `<button class="btn" onclick="navTo(-1)" title="Previous tablet">${icon('back')}</button>` : ''}
+      ${navKeys.indexOf(detailKey) >= 0 && navKeys.indexOf(detailKey) < navKeys.length - 1 ? `<button class="btn primary" onclick="navTo(1)">Next <span class="small" style="opacity:.8">${esc(String((items[navKeys[navKeys.indexOf(detailKey) + 1]] || {}).serialNo || '').slice(-4))}</span><svg class="i" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>` : ''}
+    </div>
+    <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
+    <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Serviceable' || s === 'Unserviceable' ? `${esc(hero[2])}. Tested by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
+    <div class="grid2">
+      <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button>` : ''}</div>
+        ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can count and print.</div></div>`}
+        <div class="card-b tg">
+          ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}${CRITICAL.includes(tk) ? ' <span class="crit">Critical</span>' : ''}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')"${can('test') ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
+          <h3>Remarks</h3><textarea class="field" placeholder="e.g. cracked screen, missing charger" onchange="setField('remarks',this.value)"${can('test') ? '' : ' readonly'}>${esc(it.remarks)}</textarea>
+        </div></div>
+      <div>
+        <div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b">
+          <dl class="dl">
+            <dt>Property no.</dt><dd>${esc(it.propertyNo || '—')}</dd>
+            <dt>Asset tag no.</dt><dd>${esc(it.assetTag || '—')}</dd>
+            <dt>Serial no.</dt><dd>${esc(it.serialNo || '—')}</dd>
+            <dt>Model</dt><dd><input class="field" value="${esc(it.model)}" placeholder="—" onchange="setField('model',this.value)"${can('details') ? '' : ' readonly'}></dd>
+            <dt>Location</dt><dd><input class="field" value="${esc(it.location)}" placeholder="—" onchange="setField('location',this.value)"${can('details') ? '' : ' readonly'}></dd>
+            <dt>Box no.</dt><dd><input class="field" value="${esc(it.boxNo)}" placeholder="—" onchange="setField('boxNo',this.value.toUpperCase())"></dd>
+            ${it.inMaster === 'No' ? '<dt>Note</dt><dd><span class="badge new">Not in master list</span></dd>' : ''}
+          </dl>
+          <button class="toggle ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})"><span class="chk ${it.counted === 'Yes' ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
+            <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ', ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
+        </div></div>
+        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet, ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
+          <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
+            <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
+              ${can('test') ? `<button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>` : ''}
+              <button class="btn" onclick="openQuickPrint(${jsArg(k)})">${icon('print')}Print sticker</button>
+              ${printed[k] ? `<span class="muted small">Label printed ${esc(printed[k])}</span>` : ''}
+            </div></div></div>
+      </div>
+    </div>`;
+}
+function setField(f, v){ const it = items[detailKey]; if (!it) return; if (f !== 'boxNo' && !can('details')) { denied(); renderDetail(); return; } it[f] = v.trim(); touch(it); }
+const DONE = s => s === 'Serviceable' || s === 'Unserviceable';
+function afterTestChange(it, prev){
+  it.status = computeStatus(it);
+  if (it.status === 'Not Tested') { it.testedBy = ''; it.testedAt = ''; } else { it.testedBy = settings.name || ''; it.testedAt = nowHuman(); }
+  if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
+  touch(it); renderDetail();
+  if (DONE(it.status) && it.status !== prev) {   // just finished, or the result changed: offer the sticker right away
+    toast('Marked as ' + it.status, it.status === 'Serviceable' ? 'ok' : 'bad');
+    setTimeout(() => openQuickPrint(keyOf(it), true), 350);
+  }
+}
+function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
+function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
+
+/* ---------------- lock screen QR ---------------- */
+function tagUrl(it){
+  const t = {p: it.propertyNo || '', a: it.assetTag || '', s: it.serialNo || '', m: it.model || DEFAULT_MODEL, b: it.boxNo || '', st: statusOf(it), ta: it.testedAt || '', tb: it.testedBy || ''};
+  Object.keys(t).forEach(k => { if (!t[k]) delete t[k]; });
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(t)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return new URL('tag.html', location.href).href.split('#')[0] + '#d=' + b64;
+}
+function openSendQr(){
+  const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
+  const s = statusOf(it);
+  dlg(`<div class="dh"><div><h2>Save QR to tablet</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db sendqr">
+    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved image shows the correct status.</div></div>` : ''}
+    <div class="sq-grid">
+      <figure class="sq-code">${qrSvg(tagUrl(it))}<figcaption>Scan with this tablet’s camera</figcaption></figure>
+      <ol class="steps">
+        <li><b>Scan and open the link</b><span>Use the Camera app on this tablet. Wi-Fi is needed.</span></li>
+        <li><b>The Tablet ID image downloads</b><span>It is saved in Downloads and Gallery.</span></li>
+        <li><b>Set it as the lock screen</b><span>Settings › Wallpaper › choose the image. Optional.</span></li>
+      </ol>
+    </div>
+    <p class="muted small" style="margin:16px 0 0">Confirming also marks Rear camera and Wi-Fi as Pass.</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}Saved on tablet</button></div>`);
+}
+function confirmLockQr(){
+  const it = items[detailKey]; if (!it) return;
+  const prev = computeStatus(it);
+  it.lockQr = nowHuman(); it.t_camR = 'Pass'; it.t_wifi = 'Pass';
+  closeDlg(); afterTestChange(it, prev); toast('QR saved on tablet', 'ok');
+}
+
+/* ---------------- add tablet ---------------- */
+function openAdd(prefill){
+  dlg(`<div class="dh"><h2>Add tablet</h2><button class="x" onclick="closeDlg()">${icon('x')}</button></div><div class="db form">
+      <p class="muted small" style="margin:0">For a tablet that was found but is not in the master list.</p>
+      <label class="f">Serial no. *<input class="field" id="aS" value="${esc(prefill || '')}"></label>
+      <div class="form two"><label class="f">Property no.<input class="field" id="aP"></label><label class="f">Asset tag no.<input class="field" id="aA"></label></div>
+      <div class="form two"><label class="f">Model<input class="field" id="aM"></label><label class="f">Location<input class="field" id="aL"></label></div></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn primary" onclick="saveAdd()">Add tablet</button></div>`);
+}
+function saveAdd(){
+  const v = id => document.getElementById(id).value.trim();
+  const it = {propertyNo:v('aP'), assetTag:normAsset(v('aA')), serialNo:v('aS'), model:v('aM'), location:v('aL'), inMaster:'No'};
+  const k = keyOf(it);
+  if (!k) { toast('Enter a serial no. or asset tag', 'bad'); return; }
+  const U = x => String(x || '').trim().toUpperCase();
+  const ex = items[k] || Object.values(items).find(o => ['serialNo','assetTag','propertyNo'].some(f => it[f] && U(o[f]) === U(it[f])));
+  if (ex) { closeDlg(); openDetail(keyOf(ex)); toast('This tablet is already in the list'); return; }
+  it.status = 'Not Tested'; setCounted(it, true); closeDlg(); openDetail(k);
+}
+function dlg(html){ document.getElementById('dlgBody').innerHTML = html; document.getElementById('dlg').classList.add('on'); }
+function closeDlg(){ document.getElementById('dlg').classList.remove('on'); }
+
+/* ---------------- QR ---------------- */
+function qrText(it){
+  return ['TABLET INVENTORY',
+    'Property No: ' + (it.propertyNo || ''), 'Asset Tag No: ' + (it.assetTag || ''), 'Serial No: ' + (it.serialNo || ''),
+    it.model ? 'Model: ' + it.model : '', it.location ? 'Location: ' + it.location : '', it.boxNo ? 'Box No: ' + it.boxNo : '',
+    'Status: ' + statusOf(it).toUpperCase(),
+    it.testedAt ? 'Tested: ' + it.testedAt + (it.testedBy ? ' by ' + it.testedBy : '') : ''
+  ].filter(Boolean).join('\n');
+}
+function qrSvg(text){
+  if (!window.qrcode) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#eef2f8"/><text x="50" y="46" font-size="9" text-anchor="middle" fill="#56637a">QR not loaded</text><text x="50" y="60" font-size="8" text-anchor="middle" fill="#56637a">connect once</text></svg>';
+  const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
+  const n = q.getModuleCount(), m = 2; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m},${r + m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* ---------------- labels ---------------- */
+const AGENCY = 'PHILIPPINE STATISTICS AUTHORITY – CEBU';
+const DEFAULT_MODEL = 'SAMSUNG TABLETS GALAXY TAB+9';
+const PAPERS = {A4:[210, 297], Letter:[215.9, 279.4], Long:[215.9, 330.2], Legal:[215.9, 355.6]};
+const PRESETS = [[2,5],[2,6],[3,7],[3,8],[4,10]];
+const PAGE_DEFAULT = {paper:'A4', cols:3, rows:8, margin:8, gap:2, copies:1, skip:0, cut:true};
+function pageCfg(){ return Object.assign({}, PAGE_DEFAULT, settings.page || {}); }
+function labelDims(){
+  const c = pageCfg(), [pw, ph] = PAPERS[c.paper] || PAPERS.A4;
+  const w = (pw - 2 * c.margin - (c.cols - 1) * c.gap) / c.cols, h = (ph - 2 * c.margin - (c.rows - 1) * c.gap) / c.rows;
+  return {w: Math.max(w, 20), h: Math.max(h, 14), pw, ph, c};
+}
+// one pre-cut sticker per print (the team cuts the A4 sticker sheet into pieces beforehand)
+const PIECE_DEFAULT = {w: 70, h: 37, margin: 1.5};
+function pieceCfg(){ return Object.assign({}, PIECE_DEFAULT, settings.piece || {}); }
+function pieceDims(){
+  const p = pieceCfg();
+  return {w: Math.max(p.w - 2 * p.margin, 20), h: Math.max(p.h - 2 * p.margin, 14), pw: p.w, ph: p.h, piece: true,
+    c: {paper: 'Piece', cols: 1, rows: 1, margin: p.margin, gap: 0, copies: 1, skip: 0, cut: false}};
+}
+const fitFs = (t, maxW, maxFs, k) => Math.max(0.8, Math.min(maxFs, maxW / (Math.max(String(t).length, 4) * (k || 0.6))));
+const mm = v => v.toFixed(2) + 'mm';
+function labelHtml(it, d){
+  d = d || labelDims();
+  const w = d.w, h = d.h, cut = d.c.cut;
+  const pad = Math.min(2.2, Math.max(1, h * 0.045)), iw = w - 2 * pad, ih = h - 2 * pad, g = Math.max(0.5, ih * 0.03);
+  const hdH = ih * 0.14, mdH = ih * 0.095, stH = ih * 0.14, bodyH = ih - hdH - mdH - stH - 3 * g;
+  const q = Math.min(bodyH, iw * 0.44), colW = iw - q - g * 1.6, rowH = bodyH / 4;
+  const s = statusOf(it), model = String(it.model || DEFAULT_MODEL).toUpperCase(), date = (it.testedAt || '').slice(0, 10);
+  const row = (cap, val) => { const cfs = Math.min(rowH * 0.3, 2.4), vfs = fitFs(val, colW, rowH * 0.5, 0.62);
+    return `<div><span style="font-size:${mm(cfs)}">${cap}</span><b style="font-size:${mm(vfs)}">${esc(val || '—')}</b></div>`; };
+  const st = s === 'Serviceable' ? '✓ SERVICEABLE' : s === 'Unserviceable' ? '✗ UNSERVICEABLE' : s === 'Incomplete' ? 'INCOMPLETE' : 'NOT YET CHECKED';
+  return `<div class="label${cut ? ' cut' : ''}" style="width:${mm(w)};height:${mm(h)};padding:${mm(pad)};gap:${mm(g)}">
+    <div class="l-hd" style="height:${mm(hdH)};font-size:${mm(fitFs(AGENCY, iw - 2, hdH * 0.6, 0.66))}">${AGENCY}</div>
+    <div class="l-md" style="height:${mm(mdH)};font-size:${mm(fitFs(model, iw, mdH * 0.72, 0.64))}">${esc(model)}</div>
+    <div class="l-bd" style="height:${mm(bodyH)};gap:${mm(g * 1.6)}"><div class="lq" style="width:${mm(q)};height:${mm(q)}">${qrSvg(qrText(it))}</div>
+      <div class="l-fl">${row('PROPERTY #', it.propertyNo)}${row('ASSET TAG #', it.assetTag)}${row('SERIAL #', it.serialNo)}${row('CHECKED', date || '—')}</div></div>
+    <div class="l-st ${s.replace(' ','')}" style="height:${mm(stH)};font-size:${mm(fitFs(st, iw, stH * 0.62, 0.72))}">${st}</div>
+  </div>`;
+}
+let labLimit = 60;
+const labSel = new Set();
+function labelSet(){
+  const which = document.getElementById('labWhich').value, all = sortItems(Object.values(items));
+  const q = document.getElementById('labQ').value.trim().toUpperCase();
+  let set = all;
+  if (which === 'Serviceable') set = all.filter(it => statusOf(it) === 'Serviceable');
+  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Serviceable' && !printed[keyOf(it)]);
+  if (which === 'Unserviceable') set = all.filter(it => statusOf(it) === 'Unserviceable');
+  if (which === 'counted') set = all.filter(it => it.counted === 'Yes');
+  if (q) set = set.filter(it => [it.serialNo, it.assetTag, it.propertyNo, it.boxNo].some(x => String(x || '').toUpperCase().includes(q)));
+  return set;
+}
+function toPrint(){ const set = labelSet(); return labSel.size ? sortItems(Object.values(items).filter(it => labSel.has(keyOf(it)))) : set; }
+function selectShown(){ labelSet().forEach(it => labSel.add(keyOf(it))); renderLabels(); }
+function toggleSel(k){ labSel.has(k) ? labSel.delete(k) : labSel.add(k); renderLabels(); }
+function readPage(){
+  const n = (id, lo, hi, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : Math.min(hi, Math.max(lo, v)); };
+  settings.page = {paper: document.getElementById('pPaper').value, cols: Math.round(n('pCols', 1, 8, 3)), rows: Math.round(n('pRows', 1, 20, 8)),
+    margin: n('pMargin', 0, 30, 8), gap: n('pGap', 0, 15, 2), copies: Math.round(n('pCopies', 1, 10, 1)), skip: Math.round(n('pSkip', 0, 159, 0)), cut: document.getElementById('pCut').checked};
+  LS.set('ti_settings', settings); renderLabels();
+}
+function setPreset(c, r){ settings.page = Object.assign(pageCfg(), {cols: c, rows: r}); LS.set('ti_settings', settings); renderLabels(); }
+function renderLabels(){
+  const d = labelDims(), c = d.c, per = c.cols * c.rows;
+  document.getElementById('labWhich').value = settings.labWhich || 'Serviceable';
+  document.getElementById('pPaper').value = c.paper; document.getElementById('pCols').value = c.cols; document.getElementById('pRows').value = c.rows;
+  document.getElementById('pMargin').value = c.margin; document.getElementById('pGap').value = c.gap; document.getElementById('pCopies').value = c.copies;
+  document.getElementById('pSkip').value = c.skip; document.getElementById('pCut').checked = c.cut;
+  document.getElementById('presets').innerHTML = PRESETS.map(([pc, pr]) => `<button class="chip ${pc === c.cols && pr === c.rows ? 'on' : ''}" onclick="setPreset(${pc},${pr})">${pc} × ${pr} <small>${pc * pr}</small></button>`).join('');
+  const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length, list = toPrint();
+  const total = list.length * c.copies, pages = total ? Math.ceil((total + (c.skip % per)) / per) : 0;
+  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list, ${fmt(nP)} printed on this device`;
+  document.getElementById('selInfo').textContent = labSel.size ? `${fmt(labSel.size)} selected — only these will print` : 'Nothing selected — all in the list will print';
+  document.getElementById('pageInfo').textContent = `Each sticker ${d.w.toFixed(1)} × ${d.h.toFixed(1)} mm, ${per} per page`;
+  document.getElementById('sheetInfo').textContent = total ? `${fmt(total)} sticker${total === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}` : 'Nothing to print';
+  document.getElementById('btnPrint').innerHTML = `${icon('print')}Print ${total ? fmt(total) + ' sticker' + (total === 1 ? '' : 's') : ''}`;
+  // page thumbnail
+  const sc = 190 / d.pw, first = Math.min(per - (c.skip % per), total);
+  document.getElementById('sheetMini').innerHTML = `<div class="sheetmini" style="width:${d.pw * sc}px;height:${d.ph * sc}px;padding:${c.margin * sc}px;gap:${c.gap * sc}px;grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.rows},1fr)">${
+    Array.from({length: per}, (_, i) => `<i class="${i < c.skip % per ? 's' : i < c.skip % per + first ? '' : 'e'}"></i>`).join('')}</div>`;
+  const prev = document.getElementById('labPrev');
+  prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printed[k], on = labSel.has(k);
+    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'}, <a href="#" onclick="openQuickPrint(${jsArg(k)});return false">Print this</a></span></div>`; }).join('')
+    || '<span class="muted">No stickers match. Test tablets first or change the filter.</span>';
+  document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
+}
+/* print one sticker right after a tablet is done, on one pre-cut piece of the sticker sheet */
+function openQuickPrint(k, justDone){
+  const it = items[k]; if (!it) return;
+  const d = pieceDims(), p = pieceCfg(), s = statusOf(it);
+  const num = (id, v, lbl) => `<label class="f">${lbl}<input class="field" id="${id}" type="number" min="20" max="150" step="0.5" value="${v}" onchange="setPiece(${jsArg(k)},${justDone ? 1 : 0})"></label>`;
+  dlg(`<div class="dh"><div><h2>${justDone ? 'Tablet done. Print its sticker?' : 'Print sticker'}</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}, ${esc(s)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
+    <div class="db"><div class="qp">
+      <div class="lab1">${labelHtml(it, d)}</div>
+      <div style="flex:1;min-width:180px">
+        <p class="muted small" style="margin:0 0 10px">Put one cut sticker in the printer. Size of the cut sticker:</p>
+        <div class="form two">${num('pcW', p.w, 'Width (mm)')}${num('pcH', p.h, 'Height (mm)')}</div>
+        ${printed[k] ? `<p class="muted small" style="margin:10px 0 0">Already printed ${esc(printed[k])}</p>` : ''}
+      </div></div></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Later</button><button class="btn primary" onclick="closeDlg();printLabels([items[${jsArg(k)}]],pieceDims())">${icon('print')}Print sticker</button></div>`);
+}
+function setPiece(k, justDone){
+  const n = (id, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : Math.min(150, Math.max(20, v)); };
+  settings.piece = Object.assign(pieceCfg(), {w: n('pcW', PIECE_DEFAULT.w), h: n('pcH', PIECE_DEFAULT.h)}); LS.set('ti_settings', settings);
+  openQuickPrint(k, !!justDone);
+}
+function printSelected(){ const list = toPrint(); if (!list.length) { toast('No stickers to print', 'bad'); return; } printLabels(list); }
+function printLabels(arr, dims){
+  const d = dims || labelDims(), c = d.c, per = c.cols * c.rows, cells = [];
+  for (let i = 0; i < c.skip % per; i++) cells.push('');
+  arr.forEach(it => { for (let j = 0; j < c.copies; j++) cells.push(labelHtml(it, d)); });
+  let sheets = '';
+  for (let i = 0; i < cells.length; i += per)
+    sheets += `<div class="sheet" style="width:${d.pw}mm;height:${d.ph}mm;padding:${c.margin}mm;gap:${c.gap}mm;grid-template-columns:repeat(${c.cols},${mm(d.w)});grid-template-rows:repeat(${c.rows},${mm(d.h)})">${cells.slice(i, i + per).map(x => x || '<div></div>').join('')}</div>`;
+  const now = nowHuman(), pages = Math.ceil(cells.length / per);
+  const title = `Tablet Labels ${now.slice(0, 10)} (${arr.length === 1 ? (arr[0].propertyNo || arr[0].serialNo) : arr.length + ' stickers'})`;
+  // the sticker styles are taken from this page, so the print view always matches the preview
+  const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch(e){ return []; } })
+    .filter(r => r.selectorText && /(^|[\s,])\.(label|sheet)\b/.test(r.selectorText) && !/labprev/.test(r.selectorText)).map(r => r.cssText).join('\n');
+  // printed from its own page: Android prints the page as it is when the print screen opens, so nothing else may be on it
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><style>
+@page{size:${d.pw}mm ${d.ph}mm;margin:0}
+html,body{margin:0;padding:0}
+${css}
+.label,.sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#0c2b55;color:#fff;font:14px/1.4 system-ui,sans-serif}
+.bar b{flex:1;min-width:180px}.bar button{border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.bar .p{background:#fff;color:#0c2b55}.bar .x{background:#e2e8f0;color:#0f172a}
+.bar small{display:block;color:#9fb3c8;font-weight:400}
+@media screen{body{background:#64748b}.pages{padding:14px 0}.sheet{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.35);zoom:var(--z,1)}}
+@media print{.bar{display:none}.pages{padding:0}.sheet{margin:0;box-shadow:none;zoom:1}}
+</style></head><body>
+<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}, ${esc(c.paper === 'Piece' ? 'pre-cut sticker ' + d.pw + ' × ' + d.ph + ' mm' : c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Piece' ? d.pw + ' × ' + d.ph + ' mm (custom size, same as the cut sticker)' : c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
+<button class="p" onclick="print()">Print</button><button class="x" onclick="window.close();history.back()">Close</button></div>
+<div class="pages">${sheets}</div>
+<script>
+function fit(){ var px = ${d.pw} * 96 / 25.4; document.documentElement.style.setProperty('--z', Math.min(1, (innerWidth - 16) / px)); }
+fit(); addEventListener('resize', fit);
+addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });
+<\/script></body></html>`;
+  arr.forEach(it => { printed[keyOf(it)] = now; }); LS.set('ti_printed', printed);
+  const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
+  const w = window.open(url, '_blank');
+  if (!w) { leaving = true; location.href = url; }   // pop-ups blocked: open the print view in this tab (Back returns to the app)
+  setTimeout(() => { if (current === 'labels') renderLabels(); else if (current === 'detail') renderDetail(); }, 300);
+}
+
+/* ---------------- scanner ---------------- */
+let scanGen = 0, scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
+function setScanMode(m){
+  scanMode = m;
+  document.getElementById('mCount').classList.toggle('on', m === 'count');
+  document.getElementById('mFind').classList.toggle('on', m === 'find');
+  document.getElementById('boxRow').style.display = m === 'count' ? 'flex' : 'none';
+  document.getElementById('curBox').value = settings.currentBox || '';
+  if (stream) document.getElementById('scanMsg').textContent = m === 'count' ? 'Scan each tablet’s QR or barcode to count it' : 'Scan a tablet to open it';
+}
+async function openScanner(mode){
+  setScanMode(mode);
+  document.getElementById('scanLog').innerHTML = '';
+  document.getElementById('scanModal').classList.add('on');
+  const msg = document.getElementById('scanMsg'); msg.textContent = 'Starting camera…';
+  const gen = ++scanGen;   // a newer open or a close makes this one stale
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 960}}, audio: false});
+    // closed while the camera was starting: turn it off instead of scanning in the background
+    if (gen !== scanGen || !document.getElementById('scanModal').classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
+    clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = s;
+    const v = document.getElementById('vid'); v.srcObject = stream; await v.play();
+    if ('BarcodeDetector' in window) {
+      const want = ['qr_code','code_128','code_39','code_93','ean_13','ean_8','upc_a','data_matrix','itf','codabar'];
+      let fmts = want; try { const sup = await BarcodeDetector.getSupportedFormats(); fmts = want.filter(f => sup.includes(f)); } catch(e){}
+      detector = new BarcodeDetector({formats: fmts.length ? fmts : ['qr_code']});
+    } else { detector = null; await loadJsQR(); }
+    setScanMode(scanMode); scanLoop(gen);
+  } catch (e) { if (gen === scanGen) msg.textContent = 'Camera unavailable (' + ((e && (e.name || e.message)) || 'scanner not loaded') + '). Type the code below.'; }
+}
+function loadJsQR(){
+  if (jsqrLoaded) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.onload = () => { jsqrLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+}
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
+async function scanLoop(gen){
+  const v = document.getElementById('vid'); if (!stream || gen !== scanGen) return;
+  try {
+    if (v.readyState >= 2) {
+      let code = null;
+      if (detector) { const r = await detector.detect(v); if (r.length) code = r[0].rawValue; }
+      else if (window.jsQR) { const w = 640, h = Math.round(v.videoHeight / v.videoWidth * 640) || 480; cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+        const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, {inversionAttempts: 'dontInvert'}); if (r) code = r.data; }
+      if (code) onCode(code);
+    }
+  } catch (e) {}
+  if (gen === scanGen) scanTimer = setTimeout(() => scanLoop(gen), 220);
+}
+function closeScanner(){
+  scanGen++; clearTimeout(scanTimer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  document.getElementById('scanModal').classList.remove('on'); refresh();
+}
+function manualScan(){ const i = document.getElementById('manualCode'), v = i.value.trim(); if (v) { lastCode = ''; onCode(v); i.value = ''; } }
+function findByCode(text){
+  const t = String(text).trim();
+  const m = t.match(/Serial No:[ \t]*(.+)/i), ma = t.match(/Asset Tag(?: No)?:[ \t]*(.+)/i), mp = t.match(/Property No:[ \t]*(.+)/i);
+  const cands = [m && m[1], ma && ma[1], mp && mp[1], t].filter(Boolean).map(x => x.trim().toUpperCase());
+  for (const c of cands) {
+    if (items[c]) return items[c];
+    const hit = Object.values(items).find(it => [it.serialNo, it.assetTag, it.propertyNo].some(x => x && String(x).trim().toUpperCase() === c));
+    if (hit) return hit;
+  }
+  const qm = t.length <= 8 ? quickMatches(t) : [];   // short typed code: last characters of serial / asset tag
+  return qm.length === 1 ? qm[0] : null;
+}
+function onCode(text){
+  const now = Date.now(); if (text === lastCode && now - lastCodeAt < 2500) return; lastCode = text; lastCodeAt = now;
+  const it = findByCode(text), log = document.getElementById('scanLog');
+  const short = esc((String(text).split('\n').find(l => /Serial/i.test(l)) || String(text)).replace(/^Serial No:\s*/i, '').slice(0, 60));
+  if (!it) {
+    beep(false); toast('Not in the list: ' + String(text).slice(0, 40), 'bad');
+    log.insertAdjacentHTML('afterbegin', `<div><span class="bad">✗</span><span style="flex:1">Not in list: <b>${short}</b></span><button class="btn sm" onclick="closeScanner();openAdd(${jsArg(((String(text).match(/Serial No: *(.+)/i) || [])[1] || String(text)).trim().slice(0,80))})">Add</button></div>`);
+    return;
+  }
+  beep(true);
+  if (scanMode === 'find') { closeScanner(); openDetail(keyOf(it)); return; }
+  const already = it.counted === 'Yes';
+  if (!already) setCounted(it, true);
+  else if (settings.currentBox && it.boxNo !== settings.currentBox) { it.boxNo = settings.currentBox; touch(it); }
+  toast((already ? 'Already counted: ' : 'Counted: ') + (it.propertyNo || it.serialNo), already ? '' : 'ok');
+  log.insertAdjacentHTML('afterbegin', `<div><span class="${already ? '' : 'ok'}">${already ? '•' : '✓'}</span><span style="flex:1"><b>${esc(it.propertyNo || it.serialNo)}</b> <span class="muted">${already ? 'already counted' : 'counted'}${it.boxNo ? ', Box ' + esc(it.boxNo) : ''}</span></span><button class="btn sm" onclick="closeScanner();openDetail(${jsArg(keyOf(it))})">Test</button></div>`);
+}
+let actx = null;
+function beep(ok){
+  try { navigator.vibrate && navigator.vibrate(ok ? 60 : [60, 60, 60]); } catch(e){}
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = ok ? 1250 : 320; g.gain.value = .08; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + (ok ? .09 : .25)); } catch(e){}
+}
+
+/* ---------------- import / export ---------------- */
+function parseDelimited(text){
+  const first = text.split('\n')[0];
+  const delim = text.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(f); f = ''; }
+    else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (ch !== '\r' && ch !== '﻿') f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+async function importText(text){
+  const rows = parseDelimited(text || '');
+  if (!rows.length) { toast('The file is empty', 'bad'); return; }
+  if (settings.url && settings.pin && navigator.onLine) {   // get the Sheet's list first so only new tablets are uploaded
+    toast('Checking the Google Sheet list…');
+    while (syncing) await new Promise(r => setTimeout(r, 300));
+    serverTime = null; lastFull = 0; await sync(true);
+  }
+  const h = rows[0].map(x => x.toLowerCase());
+  const find = re => h.findIndex(x => re.test(x));
+  let idx = {propertyNo: find(/prop/), assetTag: find(/asset|tag/), serialNo: find(/serial|s\/n|sn\b/), model: find(/model|brand|desc/), location: find(/locat|assign|office|custod/), boxNo: find(/box|container/)};
+  let start = 1;
+  if (idx.propertyNo < 0 && idx.assetTag < 0 && idx.serialNo < 0) { idx = {propertyNo:0, assetTag:1, serialNo:2, model:3, location:4, boxNo:-1}; start = 0; }
+  let added = 0, updated = 0;
+  for (let r = start; r < rows.length; r++) {
+    const g = k => idx[k] >= 0 ? String(rows[r][idx[k]] || '').trim() : '';
+    const n = {propertyNo: g('propertyNo'), assetTag: normAsset(g('assetTag')), serialNo: g('serialNo'), model: g('model'), location: g('location'), boxNo: g('boxNo')};
+    const k = keyOf(n); if (!k) continue;
+    const ex = items[k];
+    if (ex) {
+      let ch = false;
+      ['propertyNo','assetTag','serialNo','model','location','boxNo'].forEach(f => { if (n[f] && !ex[f]) { ex[f] = n[f]; ch = true; } });
+      if (ex.inMaster !== 'Yes') { ex.inMaster = 'Yes'; ch = true; }
+      if (ch) { if (!ex._dirty) ex._import = true; ex.updatedBy = settings.name || ''; ex._dirty = true; updated++; }
+    } else {
+      items[k] = Object.assign(n, {inMaster: 'Yes', updatedBy: settings.name || '', _dirty: true, _import: true}); added++;
+    }
+  }
+  persist(); scheduleSync();
+  toast(`Imported: ${fmt(added)} new, ${fmt(updated)} updated, ${fmt(Object.keys(items).length)} total`, 'ok');
+  refresh();
+}
+function importFile(inp){ if (!can('import')) { denied(); inp.value = ''; return; } const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f); inp.value = ''; }
+function exportCsv(){
+  if (!can('export')) { denied(); return; }
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [FIELDS.map(f => q(f[1])).join(',')];
+  sortItems(Object.values(items)).forEach(it => lines.push(FIELDS.map(f => q(f[0] === 'status' ? statusOf(it) : it[f[0]])).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Tablet_Inventory_' + nowHuman().slice(0, 10) + '.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function resetLocal(){
+  const pending = counts().pending;
+  if (!confirm((pending ? `${pending} change(s) have not been synced and will be lost.\n\n` : '') + 'Remove all tablet data from this device? The Google Sheet is not affected.')) return;
+  items = {}; persist(); lastSync = null; LS.set('ti_lastSync', null); serverTime = null; LS.set('ti_serverTime', null); lastFull = 0; LS.set('ti_lastFull', 0);
+  toast('Device data cleared'); go('home');
+}
+
+/* ---------------- settings ---------------- */
+function renderSettings(){
+  document.getElementById('sUrl').value = settings.url || '';
+  document.getElementById('setName').textContent = settings.pin ? (settings.name || '—') : 'Not signed in';
+  document.getElementById('setRole').textContent = settings.role ? settings.role : 'Role';
+  document.getElementById('setAv').textContent = initials(settings.name);
+  document.getElementById('advBox').style.display = can('advanced') || !settings.pin ? '' : 'none';
+  document.getElementById('listCard').style.display = can('import') || can('export') ? '' : 'none';
+  document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Unserviceable">Error</span>' : '<span class="badge Serviceable">Connected</span>';
+  document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? `, full refresh ${timeAgo(lastFull)}` : '');
+  document.getElementById('verInfo').textContent = `Version ${APP_VERSION}, last sync ${timeAgo(lastSync)}`;
+}
+function saveSettings(){
+  settings.url = document.getElementById('sUrl').value.trim() || SHEET_URL;
+  LS.set('ti_settings', settings); updateSyncBtn(); updateWho();
+}
+// the link carries only the Sheet address; each person still signs in with their own PIN
+function setupLink(){ return location.origin + location.pathname + '#setup=' + encodeURIComponent(btoa(JSON.stringify({u: settings.url}))); }
+function showSetupLink(){
+  const l = setupLink();
+  document.getElementById('setupLink').innerHTML = `<div class="qrwrap" style="border:1px solid var(--border);border-radius:10px;padding:16px"><div class="qrbox" style="width:170px;height:170px">${qrSvg(l)}</div>
+    <div style="flex:1;min-width:200px"><b>Team setup</b><p class="muted small">Scan with another tablet's camera to open this app on it. Each person signs in with their own PIN.</p>
+    <button class="btn sm" onclick="navigator.clipboard.writeText(${jsArg(l)}).then(()=>toast('Link copied','ok'))">Copy link</button></div></div>`;
+}
+function readSetupHash(){
+  const m = location.hash.match(/#setup=(.+)/); if (!m) return;
+  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); if (o.u && o.u !== settings.url) { settings.pin = ''; settings.role = ''; }
+    settings.url = o.u || SHEET_URL; LS.set('ti_settings', settings); toast('App set up. Sign in with your PIN.', 'ok'); } catch(e){}
+  history.replaceState(null, '', location.pathname);
+}
+const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+function updateWho(){
+  const n = settings.name || '';
+  document.getElementById('whoami').textContent = n ? n + (settings.role ? ' (' + settings.role + ')' : '') : '';
+  document.getElementById('homeRole').textContent = settings.role ? 'Inventory by, ' + settings.role : 'Inventory by';
+  // dashboard card: who is doing the inventory on this device
+  document.getElementById('homeAv').textContent = n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+  document.getElementById('homeWho').textContent = n || 'Name not set';
+  document.querySelector('.who-card').classList.toggle('none', !n);
+}
+function askName(err){
+  dlg(`<div class="dh"><h2>Sign in</h2></div><div class="db form">
+    <p class="muted" style="margin:0">Enter your personal PIN. Your name and role come from the team Google Sheet.</p>
+    ${err ? `<div class="alert warn" style="margin:0">${icon('alert')}<div class="grow">${esc(err)}</div></div>` : ''}
+    ${settings.url ? '' : `<label class="f">Google Sheet web app URL<input class="field" id="nurl" placeholder="https://script.google.com/macros/s/…/exec"></label>`}
+    <label class="f">Your PIN<input class="field" id="npin" type="password" inputmode="numeric" autocomplete="off" placeholder="6 digits" onkeydown="if(event.key==='Enter')saveName()"></label></div>
+    <div class="df"><button class="btn primary" id="btnStart" onclick="saveName()">Sign in</button></div>`);
+  setTimeout(() => document.getElementById(settings.url ? 'npin' : 'nurl').focus(), 100);
+}
+async function saveName(){
+  const pin = document.getElementById('npin').value.trim();
+  if (!pin) { toast('Enter your PIN', 'bad'); return; }
+  const nurl = document.getElementById('nurl');
+  if (nurl) { if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(nurl.value.trim())) { toast('Paste the web app URL that ends with /exec', 'bad'); return; } settings.url = nurl.value.trim(); }
+  if (!navigator.onLine) { toast('Connect to the internet to sign in', 'bad'); return; }
+  settings.pin = pin; settings.url = settings.url || SHEET_URL;
+  if (!settings.url) { toast('Enter the web app URL', 'bad'); return; } LS.set('ti_settings', settings);
+  const b = document.getElementById('btnStart'); b.disabled = true; b.textContent = 'Signing in…';
+  await refreshList();
+  if (syncState === 'err' && /PIN/.test(syncError)) { settings.pin = ''; LS.set('ti_settings', settings); askName(syncError); updateSyncBtn(); return; }
+  closeDlg(); refresh();
+}
+function signOut(){
+  const pending = counts().pending;
+  if (!confirm((pending ? `${pending} change(s) are not synced yet. They stay on this device and sync after the next sign-in.\n\n` : '') + 'Sign out of this device?')) return;
+  settings.pin = ''; settings.name = ''; settings.role = ''; LS.set('ti_settings', settings);
+  updateWho(); updateSyncBtn(); go('home'); askName();
+}
+
+/* ---------------- sync ---------------- */
+let syncing = false, syncT = null;
+function scheduleSync(){ updateSyncBtn(); clearTimeout(syncT); syncT = setTimeout(() => sync(true), 2500); }
+function updateSyncBtn(){
+  const b = document.getElementById('syncBtn'), t = document.getElementById('syncTxt');
+  const p = Object.values(items).filter(i => i._dirty).length;
+  if (!settings.url || !settings.pin) { b.className = 'sync'; t.textContent = 'Not connected'; return; }
+  if (syncing) { b.className = 'sync busy'; t.textContent = 'Syncing…'; return; }
+  if (!navigator.onLine) { b.className = 'sync'; t.textContent = 'No internet' + (p ? `, ${p} pending` : ''); return; }
+  if (syncState === 'err') { b.className = 'sync err'; t.textContent = (syncError || 'Sync error') + (p ? `, ${p} pending` : ''); return; }
+  b.className = 'sync ' + (p ? 'busy' : 'ok');
+  t.textContent = p ? `${p} pending` : 'Synced ' + (lastSync ? new Date(lastSync).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '');
+}
+const IMPORT_FIELDS = ['propertyNo','assetTag','serialNo','model','location','boxNo','inMaster','updatedBy'];
+// imported list rows send only the tablet's identity, so they can never overwrite counts or test results in the Sheet
+const strip = it => { const o = {}; if (it._import) { IMPORT_FIELDS.forEach(k => { if (it[k]) o[k] = it[k]; }); return o; }
+  FIELDS.forEach(([k]) => { if (it[k] !== undefined) o[k] = it[k]; }); if (o.assetTag) o.assetTag = normAsset(o.assetTag); return o; };
+async function refreshList(){
+  if (!settings.url || !settings.pin) { askName(); return; }
+  if (!navigator.onLine) { toast('No internet connection', 'bad'); return; }
+  while (syncing) await new Promise(r => setTimeout(r, 300));
+  serverTime = null; lastFull = 0;
+  await sync(true);
+  if (syncState === 'ok') toast(`List refreshed, ${fmt(Object.keys(items).length)} tablets`, 'ok');
+  else toast('Sync failed: ' + (syncError || 'check internet and PIN'), 'bad');
+  refresh();
+}
+async function sync(silent){
+  if (!settings.url || !settings.pin) return;
+  if (syncing) return;
+  if (!navigator.onLine) { updateSyncBtn(); return; }
+  syncing = true; updateSyncBtn();
+  try {
+    const dirty = Object.values(items).filter(i => i._dirty);
+    const full = !serverTime || !Object.keys(items).length || Date.now() - lastFull > 15 * 60 * 1000;
+    const since = full ? '' : serverTime;
+    let res = null; const sentStamp = {}, skipped = new Set();
+    if (dirty.length) {
+      for (let i = 0; i < dirty.length; i += 150) {
+        const batch = dirty.slice(i, i + 150);
+        batch.forEach(it => { sentStamp[keyOf(it)] = it.updatedAt; });
+        const r = await fetch(settings.url, {method: 'POST', body: JSON.stringify({pin: settings.pin, since: since, updates: batch.map(strip)})});
+        res = await r.json();
+        if (!res.ok) throw new Error(res.error || 'Server error');
+        (res.skipped || []).forEach(k => skipped.add(k));
+      }
+    } else {
+      const r = await fetch(settings.url + (settings.url.includes('?') ? '&' : '?') + 'pin=' + encodeURIComponent(settings.pin) + (since ? '&since=' + encodeURIComponent(since) : '') + '&t=' + Date.now());
+      res = await r.json();
+      if (!res.ok) throw new Error(res.error || 'Server error');
+    }
+    const next = res.full ? {} : Object.assign({}, items);
+    (res.rows || []).forEach(row => {
+      const k = keyOf(row); if (!k) return;
+      const loc = items[k];
+      if (loc && loc._dirty && !skipped.has(k) && loc.updatedAt !== sentStamp[k]) next[k] = loc;   // changed while syncing: keep and send next time
+      else next[k] = Object.assign({}, row, {assetTag: normAsset(row.assetTag), _dirty: false});
+    });
+    Object.values(items).forEach(it => { const k = keyOf(it); if (!next[k] && it._dirty && it.updatedAt !== sentStamp[k]) next[k] = it; });
+    if (!res.full) Object.keys(sentStamp).forEach(k => { if (next[k] && next[k]._dirty && next[k].updatedAt === sentStamp[k] && !skipped.has(k)) next[k] = Object.assign({}, next[k], {_dirty: false}); });
+    items = next; persist();
+    lastSync = Date.now(); LS.set('ti_lastSync', lastSync);
+    serverTime = res.serverTime || serverTime; LS.set('ti_serverTime', serverTime);
+    if (res.full) { lastFull = Date.now(); LS.set('ti_lastFull', lastFull); }
+    if (res.user) { settings.name = res.user.name; settings.role = res.user.role; LS.set('ti_settings', settings); updateWho(); }
+    syncState = 'ok'; syncError = '';
+    if (skipped.size) toast(`${skipped.size} tablet(s) were updated by a teammate`);
+    if (Object.values(items).some(i => i._dirty)) scheduleSync();
+  } catch (e) {
+    syncState = 'err'; syncError = /PIN/.test(e.message) ? e.message : 'Sync failed';
+    // PIN removed or disabled by the Admin: ask to sign in again (unsynced changes stay on the device)
+    if (/PIN/.test(e.message) && settings.pin && !document.getElementById('dlg').classList.contains('on')) { settings.pin = ''; settings.role = ''; LS.set('ti_settings', settings); askName(e.message); }
+    if (!silent) toast('Sync failed: ' + e.message, 'bad');
+  } finally {
+    syncing = false; updateSyncBtn();
+    const typing = document.activeElement && document.activeElement.matches('input,textarea,select');
+    if (!typing && !document.getElementById('dlg').classList.contains('on') && !document.getElementById('scanModal').classList.contains('on')) {
+      if (current === 'detail') renderDetail(); else if (current !== 'labels') go(current, true);
+    }
+  }
+}
+window.addEventListener('online', () => sync(true));
+window.addEventListener('offline', updateSyncBtn);
+setInterval(() => { if (document.visibilityState === 'visible' && !(document.activeElement && document.activeElement.matches('input,textarea,select'))) sync(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(true); });
+
+/* ---------------- toast ---------------- */
+let toastT = null;
+function toast(msg, cls){ const t = document.getElementById('toast'); t.textContent = msg; t.className = 'on ' + (cls || ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2600); }
+
+/* ---------------- full screen / hard to close ---------------- */
+// browsers allow full screen only from a tap, so every tap re-enters it if it was left
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (fs && !(document.fullscreenElement || document.webkitFullscreenElement)) try { const p = fs.call(el); if (p && p.catch) p.catch(() => {}); } catch(e){}
+}, true);
+let leaving = false;   // set when the app itself navigates away (print view fallback)
+window.addEventListener('beforeunload', e => { if (!leaving) { e.preventDefault(); e.returnValue = ''; } });
+// Android Back: step back inside the app instead of closing it
+history.pushState({ti: 1}, '');
+window.addEventListener('popstate', () => {
+  history.pushState({ti: 1}, '');
+  if (document.getElementById('scanModal').classList.contains('on')) closeScanner();
+  else if (document.getElementById('dlg').classList.contains('on')) closeDlg();
+  else if (current === 'detail') go('list');
+  else if (current !== 'home') go('home');
+  else toast('Use the browser menu to close the app');
+});
+
+/* ---------------- start ---------------- */
+readSetupHash();
+go('home'); updateSyncBtn(); updateWho();
+if (!settings.pin) askName(); else sync(true);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
