@@ -210,6 +210,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .qrwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .qrbox{width:132px;height:132px;flex:none;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff}
 .qrbox svg{width:100%;height:100%;display:block}
+button.cnt{border:0;background:none;padding:4px 8px;margin:-4px -8px;border-radius:6px;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decoration:none;cursor:default;opacity:.6}
 
 /* ---------- modal / scanner / toast ---------- */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px}
@@ -333,7 +335,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 
 <nav class="nav">
   <button data-v="home" class="on" onclick="go('home')"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
-  <button data-v="list" onclick="go('list')"><svg class="i"><use href="#i-list"/></svg><span>Tablets</span></button>
+  <button data-v="list" onclick="listWho=null;go('list')"><svg class="i"><use href="#i-list"/></svg><span>Tablets</span></button>
   <button class="scanbtn" onclick="openScanner('count')"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
   <button data-v="labels" onclick="go('labels')"><svg class="i"><use href="#i-print"/></svg><span>Labels</span></button>
   <button data-v="settings" onclick="go('settings')"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
@@ -357,7 +359,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
           <div class="prog"><div class="t"><span>Physical count</span><b id="pCount"></b></div><div class="bar blue"><i id="bCount"></i></div></div>
           <div class="prog"><div class="t"><span>Functionality checked (confirmed)</span><b id="pTest"></b></div><div class="bar"><i id="bTest"></i></div></div>
         </div></div>
-      <div class="card" id="staffCard"><div class="card-h"><div><h2>By personnel</h2><p>Tablets each person counted and checked (checks count once confirmed)</p></div></div>
+      <div class="card" id="staffCard"><div class="card-h"><div><h2 id="staffTitle">By personnel</h2><p>Checks count once confirmed. Tap a number to see the tablets.</p></div></div>
         <div id="staffTable"></div></div>
       <div class="card" id="boxCard"><div class="card-h"><div><h2>By box</h2><p>Tap a box to see its tablets</p></div></div>
         <div id="boxTable"></div></div>
@@ -370,6 +372,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
       <button class="btn" onclick="openAdd()"><svg class="i"><use href="#i-plus"/></svg>Add tablet</button></div>
     <div class="toolbar"><div class="search"><svg class="i"><use href="#i-search"/></svg>
       <input class="field" id="q" type="search" placeholder="Search property no., asset tag, serial no. or box" oninput="listLimit=200;renderList()"></div></div>
+    <div id="whoBar"></div>
     <div class="chips" id="chips"></div>
     <div class="card"><div class="rows" id="list"></div></div>
     <div id="more" style="text-align:center"></div>
@@ -393,7 +396,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
             <option value="notprinted">Not yet printed (any status)</option>
             <option value="all">All tablets</option>
           </select></label>
-        <label class="f">Done by
+        <label class="f" id="labWhoBox">Done by
           <select class="field" id="labWho" onchange="settings.labWho=this.value;LS.set('ti_settings',settings);labSel.clear();labLimit=60;renderLabels()"></select></label>
         <label class="f">Find
           <input class="field" id="labQ" type="search" autocapitalize="characters" placeholder="Last 4 of serial, asset tag or box no." oninput="labLimit=60;renderLabels()"></label>
@@ -484,7 +487,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.20.0';
+const APP_VERSION = '2.21.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -624,11 +627,14 @@ function renderHome(){
     if (it.counted === 'Yes' && it.countedBy) S(it.countedBy).c++;
     if (confirmed(it) && it.testedBy) { const o = S(it.testedBy); o.t++; if (statusOf(it) === 'Serviceable') o.w++; else o.d++; }
   });
-  const people = Object.keys(staff).sort((a, b) => staff[b].t - staff[a].t || staff[b].c - staff[a].c || a.localeCompare(b));
+  let people = Object.keys(staff).sort((a, b) => staff[b].t - staff[a].t || staff[b].c - staff[a].c || a.localeCompare(b));
+  if (!seeAll()) { people = [settings.name || '']; S(settings.name || ''); }   // Testers and Counters see only their own work
+  document.getElementById('staffTitle').textContent = seeAll() ? 'By personnel' : 'My inventory';
+  const cell = (n, kind, v, st) => `<td class="num"><button class="cnt"${st ? ` style="${st}"` : ''} onclick="showWho(${jsArg(n)},'${kind}')"${v ? '' : ' disabled'}>${fmt(v)}</button></td>`;
   document.getElementById('staffTable').innerHTML = people.length ? `<div style="max-height:360px;overflow:auto"><table class="t">
     <tr><th>Name</th><th class="num">Counted</th><th class="num">Checked</th><th class="num">Serviceable</th><th class="num">Unserviceable</th></tr>
     ${people.map(n => { const o = staff[n];
-      return `<tr${n === settings.name ? ' style="background:var(--primary-weak)"' : ''}><td><b>${esc(n)}</b>${n === settings.name ? ' <span class="muted small">(you)</span>' : ''}</td><td class="num">${fmt(o.c)}</td><td class="num"><b>${fmt(o.t)}</b></td><td class="num" style="color:var(--ok)">${fmt(o.w)}</td><td class="num" style="color:var(--bad)">${fmt(o.d)}</td></tr>`; }).join('')}</table></div>`
+      return `<tr${n === settings.name ? ' style="background:var(--primary-weak)"' : ''}><td><b>${esc(n)}</b>${n === settings.name && seeAll() ? ' <span class="muted small">(you)</span>' : ''}</td>${cell(n, 'c', o.c)}${cell(n, 't', o.t, 'font-weight:700')}${cell(n, 'w', o.w, 'color:var(--ok)')}${cell(n, 'd', o.d, 'color:var(--bad)')}</tr>`; }).join('')}</table></div>`
     : `<div class="empty small">Counts per person appear here once tablets are counted or checked.</div>`;
   document.getElementById('boxTable').innerHTML = keys.length ? `<div style="max-height:320px;overflow:auto"><table class="t">
     <tr><th>Box</th><th class="num">Tablets</th><th class="num">Serviceable</th><th class="num">Unserviceable</th><th class="num">Done</th></tr>
@@ -638,7 +644,16 @@ function renderHome(){
 }
 
 /* ---------------- tablets list ---------------- */
-let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [];
+let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [], listWho = null;
+// tablets one person did, opened from the dashboard
+const WHO_KIND = {c: ['Counted by', (it, n) => it.counted === 'Yes' && it.countedBy === n],
+  t: ['Checked by', (it, n) => confirmed(it) && it.testedBy === n],
+  w: ['Serviceable, checked by', (it, n) => confirmed(it) && it.testedBy === n && statusOf(it) === 'Serviceable'],
+  d: ['Unserviceable, checked by', (it, n) => confirmed(it) && it.testedBy === n && statusOf(it) === 'Unserviceable']};
+function showWho(n, kind){
+  if (!seeAll() && n !== settings.name) return;
+  listWho = {n, kind}; listFilter = 'all'; listLimit = 200; document.getElementById('q').value = ''; go('list');
+}
 const FILTERS = [
   ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
   ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
@@ -655,7 +670,9 @@ function renderList(){
     return (n || f[0] === listFilter || ['all','notcounted','counted','untested','Serviceable','Unserviceable'].includes(f[0])) ? `<button class="chip ${listFilter === f[0] ? 'on' : ''}" onclick="listFilter='${f[0]}';listLimit=200;renderList()">${f[1]}<small>${fmt(n)}</small></button>` : ''; }).join('');
   const q = document.getElementById('q').value.trim().toLowerCase();
   const fn = (FILTERS.find(f => f[0] === listFilter) || FILTERS[0])[2];
-  const arr = sortItems(all.filter(fn).filter(it => !q || [it.propertyNo,it.assetTag,it.serialNo,it.model,it.location,it.boxNo].join(' ').toLowerCase().includes(q)));
+  const wk = listWho && WHO_KIND[listWho.kind];
+  document.getElementById('whoBar').innerHTML = wk ? `<div class="alert warn" style="background:var(--primary-weak);border-color:#bcd2fb;color:var(--text)"><div class="grow"><b>${esc(wk[0])} ${esc(listWho.n)}</b></div><button class="btn sm" onclick="listWho=null;renderList()">${icon('x')}Show all</button></div>` : '';
+  const arr = sortItems(all.filter(fn).filter(it => !wk || wk[1](it, listWho.n)).filter(it => !q || [it.propertyNo,it.assetTag,it.serialNo,it.model,it.location,it.boxNo].join(' ').toLowerCase().includes(q)));
   lastListKeys = arr.map(keyOf);
   const el = document.getElementById('list');
   if (!arr.length) { el.innerHTML = `<div class="empty"><b>No tablets found</b>Try another search or filter.</div>`; document.getElementById('more').innerHTML = ''; return; }
@@ -727,7 +744,7 @@ function renderDetail(){
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
     <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${DONE(s) ? (confirmed(it) ? `${esc(hero[2])}. Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : `${esc(hero[2])}. <b style="display:inline;font-size:inherit;color:var(--warn)">Not yet confirmed</b>`) : hero[2]}</span></div></div>
     <div class="grid2">
-      <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button>` : ''}</div>
+      <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<div class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="askResetCheck()"${TEST_KEYS.some(x => it[x]) ? '' : ' disabled'}>Reset</button><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>` : ''}</div>
         ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can count and print.</div></div>`}
         <div class="card-b tg">
           ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}${CRITICAL.includes(tk) ? ' <span class="crit">Critical</span>' : ''}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')"${can('test') ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
@@ -791,6 +808,19 @@ function confirmCheck(k){
       <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Confirmed by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}. Saved to the Google Sheet.</span></div></div></div>
     <div class="df"><button class="btn" onclick="closeDlg();renderDetail()">Stay here</button>${next ? `<button class="btn primary" onclick="closeDlg();navTo(1)">Next tablet</button>` : ''}</div>`);
   renderDetail();
+}
+// clear every result of this tablet (for taps made by mistake or while practising)
+function askResetCheck(){
+  const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
+  if (confirmed(it) && it.testedBy && it.testedBy !== settings.name && !seeAll()) { toast('Checked by ' + it.testedBy + '. Only that person or the Admin can reset it.', 'bad'); return; }
+  dlg(`<div class="dh"><h2>Reset functionality check?</h2></div><div class="db"><p style="margin:0">All Pass / Fail / N/A results of <b>${esc(it.propertyNo || it.serialNo)}</b> will be cleared${confirmed(it) ? ', and the confirmation removed' : ''}. The count and remarks stay.</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn danger" onclick="resetCheck()">Reset results</button></div>`);
+}
+function resetCheck(){
+  const it = items[detailKey]; if (!it) return;
+  TEST_KEYS.forEach(x => { it[x] = ''; });
+  it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = '';
+  touch(it); closeDlg(); renderDetail(); toast('Functionality check reset');
 }
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
 function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
@@ -922,8 +952,12 @@ function labelSet(){
 }
 // the person who did the tablet: who confirmed the check, or who counted it
 const doneBy = it => String(it.testedBy || it.countedBy || '').trim();
-const labWhoValue = () => settings.labWho === undefined || settings.labWho === 'me' ? (settings.name || '*') : settings.labWho;
+// Testers and Counters see only their own stickers; the Admin can pick anyone
+const seeAll = () => can('advanced');
+const labWhoValue = () => !seeAll() ? (settings.name || '(nobody)') : settings.labWho === undefined || settings.labWho === 'me' ? (settings.name || '*') : settings.labWho;
 function renderLabWho(){
+  document.getElementById('labWhoBox').style.display = seeAll() ? '' : 'none';
+  if (!seeAll()) return;
   const names = [...new Set(Object.values(items).map(doneBy).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const me = settings.name || '', cur = labWhoValue();
   const opts = [[me || '*', me ? 'Me (' + me + ')' : 'Me'], ['*', 'Everyone']].concat(names.filter(n => n !== me).map(n => [n, n]));
