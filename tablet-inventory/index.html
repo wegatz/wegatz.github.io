@@ -299,7 +299,10 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .label .l-fl b{font-weight:800;color:#000}
 .label .l-st{flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.06em;border-radius:0.6mm;white-space:nowrap;border:0.35mm solid #0c2b55;color:#0c2b55}
 .label .l-st.Serviceable{background:#0c2b55;color:#fff}
-.label .l-st.Unserviceable{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
+.label .l-st.Unserviceable{background:#d0101f;border-color:#d0101f;color:#fff}
+.label.Unserviceable{box-shadow:inset 0 0 0 0.7mm #d0101f}
+.label.Unserviceable .l-hd{background:#d0101f}
+.label.Unserviceable .l-md{border-bottom-color:#d0101f;color:#d0101f}
 .sheet{box-sizing:border-box;display:grid;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
 .sheet:last-child{page-break-after:auto;break-after:auto}
 </style>
@@ -476,7 +479,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.17.0';
+const APP_VERSION = '2.18.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -512,6 +515,8 @@ const LEGACY_STATUS_SETTING = {Working: 'Serviceable', Defective: 'Unserviceable
 let items = LS.get('ti_items', {});
 let settings = LS.get('ti_settings', {url:'', pin:'', name:'', labelSize:'60x30'});
 if (!settings.url) settings.url = SHEET_URL;
+// sticker sheet is now 12 per A4: drop the older 24-per-A4 layout saved on this device
+if (settings.layoutV !== 12) { delete settings.page; delete settings.piece; settings.layoutV = 12; LS.set('ti_settings', settings); }
 if (LEGACY_STATUS_SETTING[settings.labWhich]) settings.labWhich = LEGACY_STATUS_SETTING[settings.labWhich];
 let printed = LS.get('ti_printed', {});
 let lastSync = LS.get('ti_lastSync', null);
@@ -820,8 +825,8 @@ function qrSvg(text){
 const AGENCY = 'PHILIPPINE STATISTICS AUTHORITY – CEBU';
 const DEFAULT_MODEL = 'SAMSUNG TABLETS GALAXY TAB+9';
 const PAPERS = {A4:[210, 297], Letter:[215.9, 279.4], Long:[215.9, 330.2], Legal:[215.9, 355.6]};
-const PRESETS = [[2,5],[2,6],[3,7],[3,8],[4,10]];
-const PAGE_DEFAULT = {paper:'A4', cols:3, rows:8, margin:8, gap:2, copies:1, skip:0, cut:true};
+const PRESETS = [[2,5],[2,6],[3,4],[3,7],[3,8]];
+const PAGE_DEFAULT = {paper:'A4', cols:2, rows:6, margin:5, gap:2, copies:1, skip:0, cut:true};   // 12 stickers per A4
 function pageCfg(){ return Object.assign({}, PAGE_DEFAULT, settings.page || {}); }
 function labelDims(){
   const c = pageCfg(), [pw, ph] = PAPERS[c.paper] || PAPERS.A4;
@@ -829,7 +834,7 @@ function labelDims(){
   return {w: Math.max(w, 20), h: Math.max(h, 14), pw, ph, c};
 }
 // one pre-cut sticker per print (the team cuts the A4 sticker sheet into pieces beforehand)
-const PIECE_DEFAULT = {w: 70, h: 37, margin: 1.5};
+const PIECE_DEFAULT = {w: 105, h: 49.5, margin: 2.5};   // one twelfth of an A4 sheet (2 × 6)
 function pieceCfg(){ return Object.assign({}, PIECE_DEFAULT, settings.piece || {}); }
 function pieceDims(){
   const p = pieceCfg();
@@ -848,7 +853,7 @@ function labelHtml(it, d){
   const row = (cap, val) => { const cfs = Math.min(rowH * 0.3, 2.4), vfs = fitFs(val, colW, rowH * 0.5, 0.62);
     return `<div><span style="font-size:${mm(cfs)}">${cap}</span><b style="font-size:${mm(vfs)}">${esc(val || '—')}</b></div>`; };
   const st = s === 'Serviceable' ? '✓ SERVICEABLE' : s === 'Unserviceable' ? '✗ UNSERVICEABLE' : s === 'Incomplete' ? 'INCOMPLETE' : 'NOT YET CHECKED';
-  return `<div class="label${cut ? ' cut' : ''}" style="width:${mm(w)};height:${mm(h)};padding:${mm(pad)};gap:${mm(g)}">
+  return `<div class="label ${s.replace(' ','')}${cut ? ' cut' : ''}" style="width:${mm(w)};height:${mm(h)};padding:${mm(pad)};gap:${mm(g)}">
     <div class="l-hd" style="height:${mm(hdH)};font-size:${mm(fitFs(AGENCY, iw - 2, hdH * 0.6, 0.66))}">${AGENCY}</div>
     <div class="l-md" style="height:${mm(mdH)};font-size:${mm(fitFs(model, iw, mdH * 0.72, 0.64))}">${esc(model)}</div>
     <div class="l-bd" style="height:${mm(bodyH)};gap:${mm(g * 1.6)}"><div class="lq" style="width:${mm(q)};height:${mm(q)}">${qrSvg(qrText(it))}</div>

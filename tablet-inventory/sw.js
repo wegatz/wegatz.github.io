@@ -1,7 +1,7 @@
 // Offline cache for Tablet Inventory. Bump VERSION when you upload new files.
 // one cache per app folder, so the live app and the test copy never remove each other's files
 const SCOPE = self.registration.scope;
-const VERSION = 'ti-v2.17.0 ' + SCOPE;
+const VERSION = 'ti-v2.18.0 ' + SCOPE;
 const CDN = ['https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'https://cdn.jsdelivr.net/npm/@fontsource-variable/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-wght-normal.woff2'];
 const FILES = ['./', 'index.html', 'tag.html', 'manifest.webmanifest'].concat(CDN);
 self.addEventListener('install', e => {
