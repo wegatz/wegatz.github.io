@@ -1046,7 +1046,7 @@ function parseDelimited(text){
     else if (ch === '"') q = true;
     else if (ch === delim) { row.push(f); f = ''; }
     else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
-    else if (ch !== '\r' && ch !== '\\uFEFF') f += ch;
+    else if (ch !== '\r' && ch !== '﻿') f += ch;
   }
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
@@ -1089,7 +1089,7 @@ function exportCsv(){
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [FIELDS.map(f => q(f[1])).join(',')];
   sortItems(Object.values(items)).forEach(it => lines.push(FIELDS.map(f => q(f[0] === 'status' ? statusOf(it) : it[f[0]])).join(',')));
-  const blob = new Blob(['\\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Tablet_Inventory_' + nowHuman().slice(0, 10) + '.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
