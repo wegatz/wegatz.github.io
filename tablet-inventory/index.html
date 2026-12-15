@@ -95,7 +95,7 @@ label.f{display:grid;gap:6px;font-size:0.867rem;font-weight:600;color:#2c3a4d}
 .alert.warn{background:var(--warn-weak);border-color:#f0d9a8;color:#6e4705}
 .alert .grow{flex:1}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:0.867rem;font-weight:650;padding:3px 9px;border-radius:999px;white-space:nowrap;background:var(--neutral-weak);color:#4a5668}
-.badge.Working{background:var(--ok-weak);color:var(--ok)}.badge.Defective{background:var(--bad-weak);color:var(--bad)}.badge.Incomplete{background:var(--warn-weak);color:var(--warn)}
+.badge.Serviceable{background:var(--ok-weak);color:var(--ok)}.badge.Unserviceable{background:var(--bad-weak);color:var(--bad)}.badge.Incomplete{background:var(--warn-weak);color:var(--warn)}
 .badge.new{background:#efeaff;color:#6a45c9}.badge.qr{background:var(--primary-weak);color:var(--primary)}
 .empty{padding:48px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--text);font-size:1.067rem;margin-bottom:4px}
@@ -180,8 +180,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .status-hero .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--neutral-weak);color:#4a5668;flex:none}
 .status-hero b{display:block;font-size:1.133rem}
 .status-hero span{color:var(--muted);font-size:0.9rem}
-.status-hero.Working{background:var(--ok-weak);border-color:#b8e6d2}.status-hero.Working .ic{background:var(--g-ok);color:#fff}
-.status-hero.Defective{background:var(--bad-weak);border-color:#f6c5c8}.status-hero.Defective .ic{background:var(--g-bad);color:#fff}
+.status-hero.Serviceable{background:var(--ok-weak);border-color:#b8e6d2}.status-hero.Serviceable .ic{background:var(--g-ok);color:#fff}
+.status-hero.Unserviceable{background:var(--bad-weak);border-color:#f6c5c8}.status-hero.Unserviceable .ic{background:var(--g-bad);color:#fff}
 .status-hero.Incomplete{background:var(--warn-weak);border-color:#f7d8a8}.status-hero.Incomplete .ic{background:var(--g-warn);color:#fff}
 .dl{display:grid;grid-template-columns:140px 1fr;gap:12px 16px;align-items:center;font-size:0.933rem}
 .dl dt{color:var(--muted)} .dl dd{margin:0;font-weight:600;word-break:break-all}
@@ -195,7 +195,11 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex:none;background:#fff}
 .seg button{border:0;background:none;padding:7px 14px;min-height:40px;font-size:0.867rem;font-weight:600;color:var(--muted);min-width:58px}
 .seg button+button{border-left:1px solid var(--border)}
+.seg button:disabled{cursor:not-allowed;opacity:.75}
 .seg button.on.Pass{background:var(--g-ok);color:#fff}.seg button.on.Fail{background:var(--g-bad);color:#fff}.seg button.on.NA{background:var(--g-slate);color:#fff}
+.crit{display:inline-block;font-size:0.733rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--bad);background:var(--bad-weak);border-radius:4px;padding:1px 5px;vertical-align:1px}
+.qp{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.qp .lab1{flex:none}.qp .lab1 .label{box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .qrwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .qrbox{width:132px;height:132px;flex:none;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff}
 .qrbox svg{width:100%;height:100%;display:block}
@@ -287,8 +291,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .label .l-fl span{color:#4a5a70;font-weight:700;letter-spacing:.04em}
 .label .l-fl b{font-weight:800;color:#000}
 .label .l-st{flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;letter-spacing:.06em;border-radius:0.6mm;white-space:nowrap;border:0.35mm solid #0c2b55;color:#0c2b55}
-.label .l-st.Working{background:#0c2b55;color:#fff}
-.label .l-st.Defective{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
+.label .l-st.Serviceable{background:#0c2b55;color:#fff}
+.label .l-st.Unserviceable{border:0.5mm solid #000;color:#000;background:repeating-linear-gradient(135deg,#fff 0 1.2mm,#e8e8e8 1.2mm 2.4mm)}
 .sheet{box-sizing:border-box;display:grid;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
 .sheet:last-child{page-break-after:auto;break-after:auto}
 </style>
@@ -329,8 +333,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
   <!-- DASHBOARD -->
   <section class="view on" id="v-home">
     <div class="page-head"><div><h1>Dashboard</h1><p id="homeSub"></p></div>
-      <div class="who-card"><span class="av" id="homeAv"></span><div class="who-t"><small>Inventory by</small><b id="homeWho"></b></div>
-        <button class="btn sm" onclick="go('settings');setTimeout(() => document.getElementById('sName').focus(), 50)">Change</button></div></div>
+      <div class="who-card"><span class="av" id="homeAv"></span><div class="who-t"><small id="homeRole">Inventory by</small><b id="homeWho"></b></div>
+        <button class="btn sm" onclick="signOut()">Sign out</button></div></div>
     <div id="homeAlert"></div>
     <div class="card actionbar">
       <label class="f" for="qfHome">Find a tablet by the last 4 characters of its serial no. or asset tag
@@ -364,15 +368,15 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 
   <!-- LABELS -->
   <section class="view" id="v-labels">
-    <div class="page-head"><div><h1>Labels</h1><p>Print QR property stickers. Labels stay here — reprint any time.</p></div>
+    <div class="page-head"><div><h1>Labels</h1><p>Print many stickers on full sheets. For one tablet, use Print this: it prints on one pre-cut sticker.</p></div>
       <button class="btn primary lg" id="btnPrint" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print</button></div>
     <div class="card"><div class="card-h"><div><h2>1. Stickers to print</h2><p id="labInfo"></p></div></div>
       <div class="card-b form two">
         <label class="f">Tablets
           <select class="field" id="labWhich" onchange="settings.labWhich=this.value;LS.set('ti_settings',settings);labSel.clear();labLimit=60;renderLabels()">
-            <option value="Working">All working</option>
-            <option value="nolabel">Working — not yet printed</option>
-            <option value="Defective">Defective</option>
+            <option value="Serviceable">All serviceable</option>
+            <option value="nolabel">Serviceable — not yet printed</option>
+            <option value="Unserviceable">Unserviceable</option>
             <option value="counted">All counted</option>
             <option value="all">All tablets</option>
           </select></label>
@@ -413,18 +417,17 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
   <!-- SETTINGS -->
   <section class="view" id="v-settings">
     <div class="page-head"><div><h1>Settings</h1><p>Device and team configuration.</p></div></div>
-    <div class="card"><div class="card-h"><div><h2>Your name</h2><p>Recorded as "Counted by" and "Tested by".</p></div></div>
-      <div class="card-b"><input class="field" id="sName" placeholder="e.g. Joey B." onchange="saveSettings()"></div></div>
-    <div class="card"><div class="card-h"><div><h2>Google Sheet connection</h2><p>Built in. Enter the team PIN once on each device.</p></div><span id="connBadge"></span></div>
+    <div class="card"><div class="card-h"><div><h2>Signed in</h2><p>Your name and role come from the Users tab of the Google Sheet.</p></div><span id="connBadge"></span></div>
       <div class="card-b form">
-        <label class="f">Team PIN<input class="field" id="sPin" inputmode="numeric" autocomplete="off" onchange="saveSettings()"></label>
-        <div class="row"><button class="btn primary" onclick="saveSettings();refreshList()">Connect &amp; download list</button>
-          <button class="btn" onclick="showSetupLink()">Team setup QR</button></div>
+        <div class="who-card" style="border:0;padding:0"><span class="av" id="setAv"></span><div class="who-t"><small id="setRole"></small><b id="setName"></b></div></div>
+        <div class="row"><button class="btn primary" onclick="refreshList()">Download latest list</button>
+          <button class="btn" onclick="showSetupLink()">Team setup QR</button>
+          <button class="btn" onclick="signOut()">Sign out</button></div>
         <div id="setupLink"></div>
-        <details><summary class="muted small" style="cursor:pointer">Advanced</summary>
+        <details id="advBox"><summary class="muted small" style="cursor:pointer">Advanced</summary>
           <label class="f" style="margin-top:10px">Web app URL<input class="field" id="sUrl" onchange="saveSettings()"></label></details>
       </div></div>
-    <div class="card"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
+    <div class="card" id="listCard"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
       <div class="card-b row">
         <label class="btn"><svg class="i"><use href="#i-upload"/></svg>Import CSV<input type="file" accept=".csv,.txt,.tsv" hidden onchange="importFile(this)"></label>
         <button class="btn" onclick="exportCsv()"><svg class="i"><use href="#i-download"/></svg>Export results (CSV)</button>
@@ -454,7 +457,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.14.0';
+const APP_VERSION = '2.15.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -466,6 +469,10 @@ const TESTS = [
   {g:'Connectivity', items:[['t_wifi','Wi-Fi'],['t_bt','Bluetooth'],['t_gps','GPS']]}
 ];
 const TEST_KEYS = TESTS.flatMap(g => g.items.map(i => i[0]));
+// a Fail in any of these makes the tablet UNSERVICEABLE (power, battery, charging port, camera, Wi-Fi, Bluetooth, GPS)
+const CRITICAL = ['t_power','t_battery','t_charging','t_camF','t_camR','t_wifi','t_bt','t_gps'];
+const TEST_LABEL = Object.fromEntries(TESTS.flatMap(g => g.items));
+const minorFails = it => TEST_KEYS.filter(k => !CRITICAL.includes(k) && it[k] === 'Fail').map(k => TEST_LABEL[k]);
 const SHEET_TEST_NAMES = {t_power:'Power On',t_battery:'Battery Holds Charge',t_charging:'Charging Port',t_screen:'Screen Display',t_touch:'Touchscreen',t_camF:'Front Camera',t_camR:'Rear Camera',t_speaker:'Speaker',t_mic:'Microphone',t_wifi:'WiFi',t_bt:'Bluetooth',t_gps:'GPS'};
 const FIELDS = [
   ['propertyNo','Property No'],['assetTag','Asset Tag No'],['serialNo','Serial No'],['model','Brand / Model'],['location','Location / Assigned To'],['boxNo','Box No'],
@@ -475,13 +482,18 @@ const FIELDS = [
 ];
 
 /* ---------------- storage ---------------- */
+// the test copy (tablet-inventory-test/) keeps its own data, so testing never mixes with the live list
+const NS = /-test\//.test(location.pathname) ? 'tit_' : 'ti_';
+const nsKey = k => k.replace(/^ti_/, NS);
 const LS = {
-  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('Device storage is full', 'bad'); } }
+  get(k, d){ try { const v = localStorage.getItem(nsKey(k)); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(nsKey(k), JSON.stringify(v)); } catch(e){ toast('Device storage is full', 'bad'); } }
 };
+const LEGACY_STATUS_SETTING = {Working: 'Serviceable', Defective: 'Unserviceable'};
 let items = LS.get('ti_items', {});
 let settings = LS.get('ti_settings', {url:'', pin:'', name:'', labelSize:'60x30'});
 if (!settings.url) settings.url = SHEET_URL;
+if (LEGACY_STATUS_SETTING[settings.labWhich]) settings.labWhich = LEGACY_STATUS_SETTING[settings.labWhich];
 let printed = LS.get('ti_printed', {});
 let lastSync = LS.get('ti_lastSync', null);
 let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
@@ -497,18 +509,31 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 const pad = n => String(n).padStart(2,'0');
 function nowHuman(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 const nowIso = () => new Date().toISOString();
-const statusOf = it => it.status || 'Not Tested';
+// older rows in the Sheet still say Working / Defective
+const LEGACY_STATUS = {Working: 'Serviceable', Defective: 'Unserviceable'};
+// status always follows the current rule, so old results are re-judged without re-testing
+const statusOf = it => { const c = computeStatus(it); return c !== 'Not Tested' ? c : (LEGACY_STATUS[it.status] || it.status || 'Not Tested'); };
 const fmt = n => Number(n).toLocaleString();
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const timeAgo = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : new Date(t).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); };
 
 function computeStatus(it){
   const v = TEST_KEYS.map(k => it[k] || '');
-  if (v.includes('Fail')) return 'Defective';
+  if (CRITICAL.some(k => it[k] === 'Fail')) return 'Unserviceable';   // one critical fail is enough
+  if (v.includes('Fail') && v.every(x => x)) return 'Serviceable';      // only minor items failed
   if (v.every(x => !x) || v.every(x => x === 'N/A')) return 'Not Tested';
-  if (v.every(x => x) && v.includes('Pass')) return 'Working';
+  if (v.every(x => x) && v.includes('Pass')) return 'Serviceable';
   return 'Incomplete';
 }
+/* ---------------- roles (the Google Sheet checks these too) ---------------- */
+const ROLE_CAN = {
+  Admin:   {count:1, test:1, add:1, details:1, import:1, export:1, advanced:1},
+  Tester:  {count:1, test:1, add:1, details:1},
+  Counter: {count:1, add:1}
+};
+// no role yet (older Sheet script) = everything, as before
+const can = what => !settings.role || !!(ROLE_CAN[settings.role] || {})[what];
+function denied(){ toast('Not allowed for ' + settings.role + '. Ask an Admin or Tester.', 'bad'); }
 function touch(it){ it._import = false; it.updatedAt = nowIso(); it.updatedBy = settings.name || ''; it._dirty = true; items[keyOf(it)] = it; persist(); scheduleSync(); }
 
 /* ---------------- navigation ---------------- */
@@ -528,11 +553,11 @@ function refresh(){ if (current === 'detail') renderDetail(); else go(current, t
 /* ---------------- dashboard ---------------- */
 function counts(){
   const all = Object.values(items);
-  const c = {total: all.length, counted:0, Working:0, Defective:0, Incomplete:0, notTested:0, notInList:0, pending:0, lock:0};
+  const c = {total: all.length, counted:0, Serviceable:0, Unserviceable:0, Incomplete:0, notTested:0, notInList:0, pending:0, lock:0};
   all.forEach(it => {
     if (it.counted === 'Yes') c.counted++;
     const s = statusOf(it);
-    if (s === 'Working') c.Working++; else if (s === 'Defective') c.Defective++; else if (s === 'Incomplete') c.Incomplete++; else c.notTested++;
+    if (s === 'Serviceable') c.Serviceable++; else if (s === 'Unserviceable') c.Unserviceable++; else if (s === 'Incomplete') c.Incomplete++; else c.notTested++;
     if (it.inMaster === 'No') c.notInList++;
     if (it._dirty) c.pending++;
     if (it.lockQr) c.lock++;
@@ -543,29 +568,29 @@ function renderHome(){
   const c = counts();
   document.getElementById('homeSub').textContent = c.total ? `${fmt(c.total)} tablets, ${settings.pin ? 'list refreshed ' + timeAgo(lastFull) : 'not connected'}` : 'No tablets loaded yet';
   let a = '';
-  if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Enter the team PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Enter PIN</button></div>`;
+  if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Sign in with your PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Sign in</button></div>`;
   else if (!c.total) a = `<div class="alert warn">${icon('alert')}<div class="grow">No tablets on this device yet.</div><button class="btn sm" onclick="refreshList()">Download list</button></div>`;
   document.getElementById('homeAlert').innerHTML = a;
-  const tested = c.Working + c.Defective;
+  const tested = c.Serviceable + c.Unserviceable;
   const K = (l, v, s, ic, bg, f) => `<button class="kpi" style="background:${bg}" onclick="listFilter='${f}';go('list')"><div class="l"><span class="ico">${icon(ic)}</span>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
   // one colour family per tile: blue, cyan, green, red, violet
   document.getElementById('kpis').innerHTML =
     K('Total tablets', c.total, c.notInList ? `${fmt(c.notInList)} not in master list` : 'Master list', 'phone', '#1d5fd1', 'all') +
     K('Counted', c.counted, `${fmt(c.total - c.counted)} remaining`, 'list', '#0a87a8', 'counted') +
-    K('Working', c.Working, `${pct(c.Working, tested)}% of tested`, 'check', '#1a8a5e', 'Working') +
-    K('Defective', c.Defective, `${pct(c.Defective, tested)}% of tested`, 'x', '#cc3540', 'Defective') +
+    K('Serviceable', c.Serviceable, `${pct(c.Serviceable, tested)}% of tested`, 'check', '#1a8a5e', 'Serviceable') +
+    K('Unserviceable', c.Unserviceable, `${pct(c.Unserviceable, tested)}% of tested`, 'x', '#cc3540', 'Unserviceable') +
     K('To be tested', c.notTested + c.Incomplete, c.Incomplete ? `${fmt(c.Incomplete)} incomplete` : 'Not yet tested', 'dash', '#5a4fcf', 'untested');
   const P = (id, a2, b2) => { document.getElementById('p' + id).textContent = `${fmt(a2)} of ${fmt(b2)} (${pct(a2, b2)}%)`; document.getElementById('b' + id).style.width = pct(a2, b2) + '%'; };
   P('Count', c.counted, c.total); P('Test', tested, c.total);
   const boxes = {};
   Object.values(items).forEach(it => { if (!it.boxNo) return; const o = boxes[it.boxNo] = boxes[it.boxNo] || {t:0, c:0, w:0, d:0};
-    o.t++; if (it.counted === 'Yes') o.c++; const s = statusOf(it); if (s === 'Working') o.w++; if (s === 'Defective') o.d++; });
+    o.t++; if (it.counted === 'Yes') o.c++; const s = statusOf(it); if (s === 'Serviceable') o.w++; if (s === 'Unserviceable') o.d++; });
   const keys = Object.keys(boxes).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
   document.getElementById('homeGrid').classList.toggle('one', !keys.length);
   document.getElementById('boxTable').innerHTML = keys.length ? `<div style="max-height:320px;overflow:auto"><table class="t">
-    <tr><th>Box</th><th class="num">Tablets</th><th class="num">Working</th><th class="num">Defective</th><th class="num">Done</th></tr>
+    <tr><th>Box</th><th class="num">Tablets</th><th class="num">Serviceable</th><th class="num">Unserviceable</th><th class="num">Done</th></tr>
     ${keys.map(b => { const o = boxes[b], p = pct(o.w + o.d, o.t);
-      return `<tr class="click" onclick="document.getElementById('q').value=${jsArg(b)};listFilter='all';go('list')"><td><b>${esc(b)}</b></td><td class="num">${o.t}</td><td class="num" style="color:var(--ok)">${o.w}</td><td class="num" style="color:var(--bad)">${o.d}</td><td class="num">${p === 100 ? '<span class="badge Working">Done</span>' : p + '%'}</td></tr>`; }).join('')}</table></div>`
+      return `<tr class="click" onclick="document.getElementById('q').value=${jsArg(b)};listFilter='all';go('list')"><td><b>${esc(b)}</b></td><td class="num">${o.t}</td><td class="num" style="color:var(--ok)">${o.w}</td><td class="num" style="color:var(--bad)">${o.d}</td><td class="num">${p === 100 ? '<span class="badge Serviceable">Done</span>' : p + '%'}</td></tr>`; }).join('')}</table></div>`
     : `<div class="empty small">Boxes appear here once you set a <b style="display:inline;font-size:inherit">Current box</b> while counting.</div>`;
 }
 
@@ -574,7 +599,7 @@ let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [];
 const FILTERS = [
   ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
   ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
-  ['Working','Working', it => statusOf(it) === 'Working'], ['Defective','Defective', it => statusOf(it) === 'Defective'],
+  ['Serviceable','Serviceable', it => statusOf(it) === 'Serviceable'], ['Unserviceable','Unserviceable', it => statusOf(it) === 'Unserviceable'],
   ['notInList','Not in master list', it => it.inMaster === 'No'], ['pending','Not synced', it => it._dirty]
 ];
 function sortItems(arr){ return arr.sort((a,b) => String(a.propertyNo||a.assetTag||a.serialNo).localeCompare(String(b.propertyNo||b.assetTag||b.serialNo), undefined, {numeric:true})); }
@@ -583,7 +608,7 @@ function renderList(){
   const all = Object.values(items);
   document.getElementById('listSub').textContent = `${fmt(all.length)} tablets on this device`;
   document.getElementById('chips').innerHTML = FILTERS.map(f => { const n = all.filter(f[2]).length;
-    return (n || f[0] === listFilter || ['all','notcounted','counted','untested','Working','Defective'].includes(f[0])) ? `<button class="chip ${listFilter === f[0] ? 'on' : ''}" onclick="listFilter='${f[0]}';listLimit=200;renderList()">${f[1]}<small>${fmt(n)}</small></button>` : ''; }).join('');
+    return (n || f[0] === listFilter || ['all','notcounted','counted','untested','Serviceable','Unserviceable'].includes(f[0])) ? `<button class="chip ${listFilter === f[0] ? 'on' : ''}" onclick="listFilter='${f[0]}';listLimit=200;renderList()">${f[1]}<small>${fmt(n)}</small></button>` : ''; }).join('');
   const q = document.getElementById('q').value.trim().toLowerCase();
   const fn = (FILTERS.find(f => f[0] === listFilter) || FILTERS[0])[2];
   const arr = sortItems(all.filter(fn).filter(it => !q || [it.propertyNo,it.assetTag,it.serialNo,it.model,it.location,it.boxNo].join(' ').toLowerCase().includes(q)));
@@ -646,7 +671,8 @@ function renderDetail(){
   const it = items[detailKey], el = document.getElementById('v-detail');
   if (!it) { el.innerHTML = '<div class="empty"><b>Tablet not found</b></div>'; return; }
   const s = statusOf(it), k = keyOf(it);
-  const hero = {Working:['check','Working','All tests passed'], Defective:['x','Defective','One or more tests failed'], Incomplete:['dash','Incomplete','Some tests are still missing']}[s] || ['dash','Not tested','Run the functionality test below'];
+  const minor = minorFails(it), failedCrit = CRITICAL.filter(x => it[x] === 'Fail').map(x => TEST_LABEL[x]);
+  const hero = {Serviceable:['check','Serviceable', minor.length ? 'Minor issue: ' + minor.join(', ') : 'All tests passed'], Unserviceable:['x','Unserviceable','Failed: ' + failedCrit.join(', ')], Incomplete:['dash','Incomplete','Some tests are still missing']}[s] || ['dash','Not tested','Run the functionality test below'];
   el.innerHTML = `
     <div class="detail-bar">
       <button class="btn" onclick="go('list')">${icon('back')}Tablets</button>
@@ -655,12 +681,13 @@ function renderDetail(){
       ${navKeys.indexOf(detailKey) >= 0 && navKeys.indexOf(detailKey) < navKeys.length - 1 ? `<button class="btn primary" onclick="navTo(1)">Next <span class="small" style="opacity:.8">${esc(String((items[navKeys[navKeys.indexOf(detailKey) + 1]] || {}).serialNo || '').slice(-4))}</span><svg class="i" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>` : ''}
     </div>
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
-    <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Working' || s === 'Defective' ? `Tested by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
+    <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${s === 'Serviceable' || s === 'Unserviceable' ? `${esc(hero[2])}. Tested by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : hero[2]}</span></div></div>
     <div class="grid2">
-      <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A for each item.</p></div><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>
+      <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button>` : ''}</div>
+        ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can count and print.</div></div>`}
         <div class="card-b tg">
-          ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')">${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
-          <h3>Remarks</h3><textarea class="field" placeholder="e.g. cracked screen, missing charger" onchange="setField('remarks',this.value)">${esc(it.remarks)}</textarea>
+          ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}${CRITICAL.includes(tk) ? ' <span class="crit">Critical</span>' : ''}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')"${can('test') ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
+          <h3>Remarks</h3><textarea class="field" placeholder="e.g. cracked screen, missing charger" onchange="setField('remarks',this.value)"${can('test') ? '' : ' readonly'}>${esc(it.remarks)}</textarea>
         </div></div>
       <div>
         <div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b">
@@ -668,8 +695,8 @@ function renderDetail(){
             <dt>Property no.</dt><dd>${esc(it.propertyNo || '—')}</dd>
             <dt>Asset tag no.</dt><dd>${esc(it.assetTag || '—')}</dd>
             <dt>Serial no.</dt><dd>${esc(it.serialNo || '—')}</dd>
-            <dt>Model</dt><dd><input class="field" value="${esc(it.model)}" placeholder="—" onchange="setField('model',this.value)"></dd>
-            <dt>Location</dt><dd><input class="field" value="${esc(it.location)}" placeholder="—" onchange="setField('location',this.value)"></dd>
+            <dt>Model</dt><dd><input class="field" value="${esc(it.model)}" placeholder="—" onchange="setField('model',this.value)"${can('details') ? '' : ' readonly'}></dd>
+            <dt>Location</dt><dd><input class="field" value="${esc(it.location)}" placeholder="—" onchange="setField('location',this.value)"${can('details') ? '' : ' readonly'}></dd>
             <dt>Box no.</dt><dd><input class="field" value="${esc(it.boxNo)}" placeholder="—" onchange="setField('boxNo',this.value.toUpperCase())"></dd>
             ${it.inMaster === 'No' ? '<dt>Note</dt><dd><span class="badge new">Not in master list</span></dd>' : ''}
           </dl>
@@ -679,23 +706,27 @@ function renderDetail(){
         <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet, ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
           <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
-              <button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>
-              <button class="btn" onclick="printLabels([items[${jsArg(k)}]])">${icon('print')}Print label</button>
+              ${can('test') ? `<button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>` : ''}
+              <button class="btn" onclick="openQuickPrint(${jsArg(k)})">${icon('print')}Print sticker</button>
               ${printed[k] ? `<span class="muted small">Label printed ${esc(printed[k])}</span>` : ''}
             </div></div></div>
       </div>
     </div>`;
 }
-function setField(f, v){ const it = items[detailKey]; if (!it) return; it[f] = v.trim(); touch(it); }
-function afterTestChange(it){
+function setField(f, v){ const it = items[detailKey]; if (!it) return; if (f !== 'boxNo' && !can('details')) { denied(); renderDetail(); return; } it[f] = v.trim(); touch(it); }
+const DONE = s => s === 'Serviceable' || s === 'Unserviceable';
+function afterTestChange(it, prev){
   it.status = computeStatus(it);
   if (it.status === 'Not Tested') { it.testedBy = ''; it.testedAt = ''; } else { it.testedBy = settings.name || ''; it.testedAt = nowHuman(); }
   if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
   touch(it); renderDetail();
-  if (it.status === 'Working') toast('Marked as Working', 'ok');
+  if (DONE(it.status) && it.status !== prev) {   // just finished, or the result changed: offer the sticker right away
+    toast('Marked as ' + it.status, it.status === 'Serviceable' ? 'ok' : 'bad');
+    setTimeout(() => openQuickPrint(keyOf(it), true), 350);
+  }
 }
-function setTest(tk, v){ const it = items[detailKey]; if (!it) return; it[tk] = it[tk] === v ? '' : v; afterTestChange(it); }
-function allPass(){ const it = items[detailKey]; if (!it) return; TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it); }
+function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
+function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
 
 /* ---------------- lock screen QR ---------------- */
 function tagUrl(it){
@@ -705,7 +736,7 @@ function tagUrl(it){
   return new URL('tag.html', location.href).href.split('#')[0] + '#d=' + b64;
 }
 function openSendQr(){
-  const it = items[detailKey]; if (!it) return;
+  const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
   const s = statusOf(it);
   dlg(`<div class="dh"><div><h2>Save QR to tablet</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db sendqr">
     ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved image shows the correct status.</div></div>` : ''}
@@ -722,8 +753,9 @@ function openSendQr(){
 }
 function confirmLockQr(){
   const it = items[detailKey]; if (!it) return;
+  const prev = computeStatus(it);
   it.lockQr = nowHuman(); it.t_camR = 'Pass'; it.t_wifi = 'Pass';
-  closeDlg(); afterTestChange(it); toast('QR saved on tablet', 'ok');
+  closeDlg(); afterTestChange(it, prev); toast('QR saved on tablet', 'ok');
 }
 
 /* ---------------- add tablet ---------------- */
@@ -777,18 +809,26 @@ function labelDims(){
   const w = (pw - 2 * c.margin - (c.cols - 1) * c.gap) / c.cols, h = (ph - 2 * c.margin - (c.rows - 1) * c.gap) / c.rows;
   return {w: Math.max(w, 20), h: Math.max(h, 14), pw, ph, c};
 }
+// one pre-cut sticker per print (the team cuts the A4 sticker sheet into pieces beforehand)
+const PIECE_DEFAULT = {w: 70, h: 37, margin: 1.5};
+function pieceCfg(){ return Object.assign({}, PIECE_DEFAULT, settings.piece || {}); }
+function pieceDims(){
+  const p = pieceCfg();
+  return {w: Math.max(p.w - 2 * p.margin, 20), h: Math.max(p.h - 2 * p.margin, 14), pw: p.w, ph: p.h, piece: true,
+    c: {paper: 'Piece', cols: 1, rows: 1, margin: p.margin, gap: 0, copies: 1, skip: 0, cut: false}};
+}
 const fitFs = (t, maxW, maxFs, k) => Math.max(0.8, Math.min(maxFs, maxW / (Math.max(String(t).length, 4) * (k || 0.6))));
 const mm = v => v.toFixed(2) + 'mm';
 function labelHtml(it, d){
   d = d || labelDims();
-  const w = d.w, h = d.h, cut = pageCfg().cut;
+  const w = d.w, h = d.h, cut = d.c.cut;
   const pad = Math.min(2.2, Math.max(1, h * 0.045)), iw = w - 2 * pad, ih = h - 2 * pad, g = Math.max(0.5, ih * 0.03);
   const hdH = ih * 0.14, mdH = ih * 0.095, stH = ih * 0.14, bodyH = ih - hdH - mdH - stH - 3 * g;
   const q = Math.min(bodyH, iw * 0.44), colW = iw - q - g * 1.6, rowH = bodyH / 4;
   const s = statusOf(it), model = String(it.model || DEFAULT_MODEL).toUpperCase(), date = (it.testedAt || '').slice(0, 10);
   const row = (cap, val) => { const cfs = Math.min(rowH * 0.3, 2.4), vfs = fitFs(val, colW, rowH * 0.5, 0.62);
     return `<div><span style="font-size:${mm(cfs)}">${cap}</span><b style="font-size:${mm(vfs)}">${esc(val || '—')}</b></div>`; };
-  const st = s === 'Working' ? '✓ WORKING' : s === 'Defective' ? '✗ DEFECTIVE' : s === 'Incomplete' ? 'INCOMPLETE' : 'NOT YET CHECKED';
+  const st = s === 'Serviceable' ? '✓ SERVICEABLE' : s === 'Unserviceable' ? '✗ UNSERVICEABLE' : s === 'Incomplete' ? 'INCOMPLETE' : 'NOT YET CHECKED';
   return `<div class="label${cut ? ' cut' : ''}" style="width:${mm(w)};height:${mm(h)};padding:${mm(pad)};gap:${mm(g)}">
     <div class="l-hd" style="height:${mm(hdH)};font-size:${mm(fitFs(AGENCY, iw - 2, hdH * 0.6, 0.66))}">${AGENCY}</div>
     <div class="l-md" style="height:${mm(mdH)};font-size:${mm(fitFs(model, iw, mdH * 0.72, 0.64))}">${esc(model)}</div>
@@ -803,9 +843,9 @@ function labelSet(){
   const which = document.getElementById('labWhich').value, all = sortItems(Object.values(items));
   const q = document.getElementById('labQ').value.trim().toUpperCase();
   let set = all;
-  if (which === 'Working') set = all.filter(it => statusOf(it) === 'Working');
-  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Working' && !printed[keyOf(it)]);
-  if (which === 'Defective') set = all.filter(it => statusOf(it) === 'Defective');
+  if (which === 'Serviceable') set = all.filter(it => statusOf(it) === 'Serviceable');
+  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Serviceable' && !printed[keyOf(it)]);
+  if (which === 'Unserviceable') set = all.filter(it => statusOf(it) === 'Unserviceable');
   if (which === 'counted') set = all.filter(it => it.counted === 'Yes');
   if (q) set = set.filter(it => [it.serialNo, it.assetTag, it.propertyNo, it.boxNo].some(x => String(x || '').toUpperCase().includes(q)));
   return set;
@@ -822,7 +862,7 @@ function readPage(){
 function setPreset(c, r){ settings.page = Object.assign(pageCfg(), {cols: c, rows: r}); LS.set('ti_settings', settings); renderLabels(); }
 function renderLabels(){
   const d = labelDims(), c = d.c, per = c.cols * c.rows;
-  document.getElementById('labWhich').value = settings.labWhich || 'Working';
+  document.getElementById('labWhich').value = settings.labWhich || 'Serviceable';
   document.getElementById('pPaper').value = c.paper; document.getElementById('pCols').value = c.cols; document.getElementById('pRows').value = c.rows;
   document.getElementById('pMargin').value = c.margin; document.getElementById('pGap').value = c.gap; document.getElementById('pCopies').value = c.copies;
   document.getElementById('pSkip').value = c.skip; document.getElementById('pCut').checked = c.cut;
@@ -840,13 +880,33 @@ function renderLabels(){
     Array.from({length: per}, (_, i) => `<i class="${i < c.skip % per ? 's' : i < c.skip % per + first ? '' : 'e'}"></i>`).join('')}</div>`;
   const prev = document.getElementById('labPrev');
   prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printed[k], on = labSel.has(k);
-    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'}, <a href="#" onclick="printLabels([items[${jsArg(k)}]]);return false">Print this</a></span></div>`; }).join('')
+    return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'}, <a href="#" onclick="openQuickPrint(${jsArg(k)});return false">Print this</a></span></div>`; }).join('')
     || '<span class="muted">No stickers match. Test tablets first or change the filter.</span>';
   document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
 }
+/* print one sticker right after a tablet is done, on one pre-cut piece of the sticker sheet */
+function openQuickPrint(k, justDone){
+  const it = items[k]; if (!it) return;
+  const d = pieceDims(), p = pieceCfg(), s = statusOf(it);
+  const num = (id, v, lbl) => `<label class="f">${lbl}<input class="field" id="${id}" type="number" min="20" max="150" step="0.5" value="${v}" onchange="setPiece(${jsArg(k)},${justDone ? 1 : 0})"></label>`;
+  dlg(`<div class="dh"><div><h2>${justDone ? 'Tablet done. Print its sticker?' : 'Print sticker'}</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}, ${esc(s)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
+    <div class="db"><div class="qp">
+      <div class="lab1">${labelHtml(it, d)}</div>
+      <div style="flex:1;min-width:180px">
+        <p class="muted small" style="margin:0 0 10px">Put one cut sticker in the printer. Size of the cut sticker:</p>
+        <div class="form two">${num('pcW', p.w, 'Width (mm)')}${num('pcH', p.h, 'Height (mm)')}</div>
+        ${printed[k] ? `<p class="muted small" style="margin:10px 0 0">Already printed ${esc(printed[k])}</p>` : ''}
+      </div></div></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Later</button><button class="btn primary" onclick="closeDlg();printLabels([items[${jsArg(k)}]],pieceDims())">${icon('print')}Print sticker</button></div>`);
+}
+function setPiece(k, justDone){
+  const n = (id, def) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? def : Math.min(150, Math.max(20, v)); };
+  settings.piece = Object.assign(pieceCfg(), {w: n('pcW', PIECE_DEFAULT.w), h: n('pcH', PIECE_DEFAULT.h)}); LS.set('ti_settings', settings);
+  openQuickPrint(k, !!justDone);
+}
 function printSelected(){ const list = toPrint(); if (!list.length) { toast('No stickers to print', 'bad'); return; } printLabels(list); }
-function printLabels(arr){
-  const d = labelDims(), c = d.c, per = c.cols * c.rows, cells = [];
+function printLabels(arr, dims){
+  const d = dims || labelDims(), c = d.c, per = c.cols * c.rows, cells = [];
   for (let i = 0; i < c.skip % per; i++) cells.push('');
   arr.forEach(it => { for (let j = 0; j < c.copies; j++) cells.push(labelHtml(it, d)); });
   let sheets = '';
@@ -871,7 +931,7 @@ ${css}
 @media screen{body{background:#64748b}.pages{padding:14px 0}.sheet{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.35);zoom:var(--z,1)}}
 @media print{.bar{display:none}.pages{padding:0}.sheet{margin:0;box-shadow:none;zoom:1}}
 </style></head><body>
-<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}, ${esc(c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
+<div class="bar"><b>${fmt(arr.length * c.copies)} sticker${arr.length * c.copies === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}, ${esc(c.paper === 'Piece' ? 'pre-cut sticker ' + d.pw + ' × ' + d.ph + ' mm' : c.paper)}<small>In the print screen choose paper size ${esc(c.paper === 'Piece' ? d.pw + ' × ' + d.ph + ' mm (custom size, same as the cut sticker)' : c.paper === 'Long' ? '8.5 × 13 in' : c.paper === 'Legal' ? 'Legal' : c.paper === 'Letter' ? 'Letter' : 'A4')}, scale 100%, margins None.</small></b>
 <button class="p" onclick="print()">Print</button><button class="x" onclick="window.close();history.back()">Close</button></div>
 <div class="pages">${sheets}</div>
 <script>
@@ -986,7 +1046,7 @@ function parseDelimited(text){
     else if (ch === '"') q = true;
     else if (ch === delim) { row.push(f); f = ''; }
     else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
-    else if (ch !== '\r' && ch !== '﻿') f += ch;
+    else if (ch !== '\r' && ch !== '\\uFEFF') f += ch;
   }
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
@@ -1023,12 +1083,13 @@ async function importText(text){
   toast(`Imported: ${fmt(added)} new, ${fmt(updated)} updated, ${fmt(Object.keys(items).length)} total`, 'ok');
   refresh();
 }
-function importFile(inp){ const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f); inp.value = ''; }
+function importFile(inp){ if (!can('import')) { denied(); inp.value = ''; return; } const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f); inp.value = ''; }
 function exportCsv(){
+  if (!can('export')) { denied(); return; }
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [FIELDS.map(f => q(f[1])).join(',')];
   sortItems(Object.values(items)).forEach(it => lines.push(FIELDS.map(f => q(f[0] === 'status' ? statusOf(it) : it[f[0]])).join(',')));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const blob = new Blob(['\\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Tablet_Inventory_' + nowHuman().slice(0, 10) + '.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1041,59 +1102,71 @@ function resetLocal(){
 
 /* ---------------- settings ---------------- */
 function renderSettings(){
-  document.getElementById('sName').value = settings.name || '';
   document.getElementById('sUrl').value = settings.url || '';
-  document.getElementById('sPin').value = settings.pin || '';
-  document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Defective">Error</span>' : '<span class="badge Working">Connected</span>';
+  document.getElementById('setName').textContent = settings.pin ? (settings.name || '—') : 'Not signed in';
+  document.getElementById('setRole').textContent = settings.role ? settings.role : 'Role';
+  document.getElementById('setAv').textContent = initials(settings.name);
+  document.getElementById('advBox').style.display = can('advanced') || !settings.pin ? '' : 'none';
+  document.getElementById('listCard').style.display = can('import') || can('export') ? '' : 'none';
+  document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Unserviceable">Error</span>' : '<span class="badge Serviceable">Connected</span>';
   document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? `, full refresh ${timeAgo(lastFull)}` : '');
   document.getElementById('verInfo').textContent = `Version ${APP_VERSION}, last sync ${timeAgo(lastSync)}`;
 }
 function saveSettings(){
-  settings.name = document.getElementById('sName').value.trim();
   settings.url = document.getElementById('sUrl').value.trim() || SHEET_URL;
-  settings.pin = document.getElementById('sPin').value.trim();
   LS.set('ti_settings', settings); updateSyncBtn(); updateWho();
 }
-function setupLink(){ return location.origin + location.pathname + '#setup=' + encodeURIComponent(btoa(JSON.stringify({u: settings.url, p: settings.pin}))); }
+// the link carries only the Sheet address; each person still signs in with their own PIN
+function setupLink(){ return location.origin + location.pathname + '#setup=' + encodeURIComponent(btoa(JSON.stringify({u: settings.url}))); }
 function showSetupLink(){
-  if (!settings.pin) { toast('Enter the team PIN first', 'bad'); return; }
   const l = setupLink();
   document.getElementById('setupLink').innerHTML = `<div class="qrwrap" style="border:1px solid var(--border);border-radius:10px;padding:16px"><div class="qrbox" style="width:170px;height:170px">${qrSvg(l)}</div>
-    <div style="flex:1;min-width:200px"><b>Team setup</b><p class="muted small">Scan with another tablet's camera to open the app already connected. Share only with your team — it contains the PIN.</p>
+    <div style="flex:1;min-width:200px"><b>Team setup</b><p class="muted small">Scan with another tablet's camera to open this app on it. Each person signs in with their own PIN.</p>
     <button class="btn sm" onclick="navigator.clipboard.writeText(${jsArg(l)}).then(()=>toast('Link copied','ok'))">Copy link</button></div></div>`;
 }
 function readSetupHash(){
   const m = location.hash.match(/#setup=(.+)/); if (!m) return;
-  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); settings.url = o.u || SHEET_URL; settings.pin = o.p || ''; LS.set('ti_settings', settings); toast('Connected to the team Google Sheet', 'ok'); } catch(e){}
+  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); if (o.u && o.u !== settings.url) { settings.pin = ''; settings.role = ''; }
+    settings.url = o.u || SHEET_URL; LS.set('ti_settings', settings); toast('App set up. Sign in with your PIN.', 'ok'); } catch(e){}
   history.replaceState(null, '', location.pathname);
 }
+const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
 function updateWho(){
   const n = settings.name || '';
-  document.getElementById('whoami').textContent = n;
+  document.getElementById('whoami').textContent = n ? n + (settings.role ? ' (' + settings.role + ')' : '') : '';
+  document.getElementById('homeRole').textContent = settings.role ? 'Inventory by, ' + settings.role : 'Inventory by';
   // dashboard card: who is doing the inventory on this device
   document.getElementById('homeAv').textContent = n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
   document.getElementById('homeWho').textContent = n || 'Name not set';
   document.querySelector('.who-card').classList.toggle('none', !n);
 }
 function askName(err){
-  dlg(`<div class="dh"><h2>Welcome</h2></div><div class="db form">
-    <p class="muted" style="margin:0">Set up this device once. Your name is recorded on every count and test.</p>
+  dlg(`<div class="dh"><h2>Sign in</h2></div><div class="db form">
+    <p class="muted" style="margin:0">Enter your personal PIN. Your name and role come from the team Google Sheet.</p>
     ${err ? `<div class="alert warn" style="margin:0">${icon('alert')}<div class="grow">${esc(err)}</div></div>` : ''}
-    <label class="f">Your name<input class="field" id="nm" value="${esc(settings.name)}" placeholder="e.g. Joey B."></label>
-    <label class="f">Team PIN<input class="field" id="npin" value="${esc(settings.pin)}" inputmode="numeric" autocomplete="off" placeholder="6 digits" onkeydown="if(event.key==='Enter')saveName()"></label></div>
-    <div class="df"><button class="btn primary" id="btnStart" onclick="saveName()">Continue</button></div>`);
-  setTimeout(() => document.getElementById(settings.name ? 'npin' : 'nm').focus(), 100);
+    ${settings.url ? '' : `<label class="f">Google Sheet web app URL<input class="field" id="nurl" placeholder="https://script.google.com/macros/s/…/exec"></label>`}
+    <label class="f">Your PIN<input class="field" id="npin" type="password" inputmode="numeric" autocomplete="off" placeholder="6 digits" onkeydown="if(event.key==='Enter')saveName()"></label></div>
+    <div class="df"><button class="btn primary" id="btnStart" onclick="saveName()">Sign in</button></div>`);
+  setTimeout(() => document.getElementById(settings.url ? 'npin' : 'nurl').focus(), 100);
 }
 async function saveName(){
-  const name = document.getElementById('nm').value.trim(), pin = document.getElementById('npin').value.trim();
-  if (!name) { toast('Enter your name', 'bad'); return; }
-  if (!pin) { toast('Enter the team PIN', 'bad'); return; }
-  settings.name = name; settings.pin = pin; settings.url = settings.url || SHEET_URL; LS.set('ti_settings', settings); updateWho();
-  const b = document.getElementById('btnStart'); b.disabled = true; b.textContent = 'Connecting…';
-  if (!navigator.onLine) { closeDlg(); refresh(); toast('Saved. The list will download when you are online.'); return; }
+  const pin = document.getElementById('npin').value.trim();
+  if (!pin) { toast('Enter your PIN', 'bad'); return; }
+  const nurl = document.getElementById('nurl');
+  if (nurl) { if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(nurl.value.trim())) { toast('Paste the web app URL that ends with /exec', 'bad'); return; } settings.url = nurl.value.trim(); }
+  if (!navigator.onLine) { toast('Connect to the internet to sign in', 'bad'); return; }
+  settings.pin = pin; settings.url = settings.url || SHEET_URL;
+  if (!settings.url) { toast('Enter the web app URL', 'bad'); return; } LS.set('ti_settings', settings);
+  const b = document.getElementById('btnStart'); b.disabled = true; b.textContent = 'Signing in…';
   await refreshList();
-  if (syncState === 'err' && syncError === 'Wrong PIN') { settings.pin = ''; LS.set('ti_settings', settings); askName('Wrong PIN. Please try again.'); updateSyncBtn(); return; }
+  if (syncState === 'err' && /PIN/.test(syncError)) { settings.pin = ''; LS.set('ti_settings', settings); askName(syncError); updateSyncBtn(); return; }
   closeDlg(); refresh();
+}
+function signOut(){
+  const pending = counts().pending;
+  if (!confirm((pending ? `${pending} change(s) are not synced yet. They stay on this device and sync after the next sign-in.\n\n` : '') + 'Sign out of this device?')) return;
+  settings.pin = ''; settings.name = ''; settings.role = ''; LS.set('ti_settings', settings);
+  updateWho(); updateSyncBtn(); go('home'); askName();
 }
 
 /* ---------------- sync ---------------- */
@@ -1160,11 +1233,14 @@ async function sync(silent){
     lastSync = Date.now(); LS.set('ti_lastSync', lastSync);
     serverTime = res.serverTime || serverTime; LS.set('ti_serverTime', serverTime);
     if (res.full) { lastFull = Date.now(); LS.set('ti_lastFull', lastFull); }
+    if (res.user) { settings.name = res.user.name; settings.role = res.user.role; LS.set('ti_settings', settings); updateWho(); }
     syncState = 'ok'; syncError = '';
     if (skipped.size) toast(`${skipped.size} tablet(s) were updated by a teammate`);
     if (Object.values(items).some(i => i._dirty)) scheduleSync();
   } catch (e) {
-    syncState = 'err'; syncError = /PIN/.test(e.message) ? 'Wrong PIN' : 'Sync failed';
+    syncState = 'err'; syncError = /PIN/.test(e.message) ? e.message : 'Sync failed';
+    // PIN removed or disabled by the Admin: ask to sign in again (unsynced changes stay on the device)
+    if (/PIN/.test(e.message) && settings.pin && !document.getElementById('dlg').classList.contains('on')) { settings.pin = ''; settings.role = ''; LS.set('ti_settings', settings); askName(e.message); }
     if (!silent) toast('Sync failed: ' + e.message, 'bad');
   } finally {
     syncing = false; updateSyncBtn();
@@ -1206,7 +1282,7 @@ window.addEventListener('popstate', () => {
 /* ---------------- start ---------------- */
 readSetupHash();
 go('home'); updateSyncBtn(); updateWho();
-if (!settings.name || !settings.pin) askName(); else sync(true);
+if (!settings.pin) askName(); else sync(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
