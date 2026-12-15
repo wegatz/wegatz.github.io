@@ -1,9 +1,10 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.16.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.17.0
  *
  * Role-based access:
  *   Users tab:  Name | PIN | Role | Active | Login Token
- *   Sign in:    personal PIN, or the member's login QR (made by the Admin in the app) plus their name
+ *   Sign in:    personal PIN, or a login QR (one Team QR for everyone, or a member's own QR) plus their full name.
+ *               The Team QR never signs in an Admin: Admins use their PIN or their own QR.
  *   Roles:      Admin   – everything (add/edit tablet details, import list, all tests)
  *               Tester  – count, functionality test, remarks, QR on tablet, print
  *               Counter – count, box no., print (cannot change test results)
@@ -45,9 +46,10 @@ function doGet(e) {
   return handle_(function () {
     const p = (e && e.parameter) || {};
     if (p.action === 'login') return login_(p.token, p.name);
-    if (p.action === 'users' || p.action === 'newqr') {
+    if (['users', 'newqr', 'teamqr', 'newteamqr'].indexOf(p.action) >= 0) {
       const admin = auth_(p.pin);
       if (admin.role !== 'Admin') throw new Error('Only the Admin can manage login QR codes');
+      if (p.action === 'teamqr' || p.action === 'newteamqr') return {ok: true, token: teamToken_(p.action === 'newteamqr')};
       return {ok: true, users: loginUsers_(p.action === 'newqr' ? p.name : '')};
     }
     const user = auth_(p.pin);
@@ -113,11 +115,39 @@ function isActive_(a) { a = String(a || '').trim().toLowerCase(); return a !== '
 // names are compared without case, accents, dots or extra spaces (Niño = nino)
 function normName_(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
 
-// member scanned their login QR and typed their name
+function newToken_() { return Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
+
+// one QR for the whole team; renewing it stops the old printed QR (members already signed in stay signed in)
+function teamToken_(renew) {
+  const props = PropertiesService.getScriptProperties();
+  let t = props.getProperty('TEAM_TOKEN');
+  if (!t || renew) { t = newToken_(); props.setProperty('TEAM_TOKEN', t); }
+  return t;
+}
+
+// member scanned a login QR and typed their name
 function login_(token, name) {
   token = String(token || '').trim();
   if (token.length < 16) throw new Error('This login QR is not valid. Ask the Admin for a new one.');
-  const v = usersSheet_().getDataRange().getDisplayValues();
+  const sh = usersSheet_(), v = sh.getDataRange().getDisplayValues();
+  const team = PropertiesService.getScriptProperties().getProperty('TEAM_TOKEN');
+  if (team && token === team) {
+    // Team QR: the typed full name picks the member
+    const want = normName_(name);
+    for (let i = 1; i < v.length; i++) {
+      if (!want || normName_(v[i][0]) !== want) continue;
+      if (!isActive_(v[i][3])) throw new Error('This account is disabled. Ask the Admin.');
+      const role = normRole_(v[i][2]);
+      if (role === 'Admin') throw new Error('Admins sign in with their PIN. Tap Use PIN instead.');
+      let own = String(v[i][4] || '').trim();
+      if (!own) {   // the member's own sign-in key, so the Team QR can be renewed without signing everyone out
+        const lock = LockService.getScriptLock(); lock.waitLock(30000);
+        try { own = newToken_(); sh.getRange(i + 1, 5).setNumberFormat('@').setValue(own); } finally { lock.releaseLock(); }
+      }
+      return {ok: true, cred: own, user: {name: String(v[i][0]).trim(), role: role}};
+    }
+    throw new Error('Name not found. Check that you typed your full name correctly.');
+  }
   for (let i = 1; i < v.length; i++) {
     if (String(v[i][4] || '').trim() !== token) continue;
     if (!isActive_(v[i][3])) throw new Error('This account is disabled. Ask the Admin.');
@@ -139,7 +169,7 @@ function loginUsers_(renew) {
       const name = String(v[i][0]).trim(); if (!name) continue;
       let token = String(v[i][4] || '').trim();
       if (!token || (renew && normName_(renew) === normName_(name))) {
-        token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+        token = newToken_();
         sh.getRange(i + 1, 5).setNumberFormat('@').setValue(token);
       }
       out.push({name: name, role: normRole_(v[i][2]), active: isActive_(v[i][3]), token: token});
