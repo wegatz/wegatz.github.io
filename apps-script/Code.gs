@@ -1,0 +1,284 @@
+/**
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.15.0
+ *
+ * Role-based access:
+ *   Users tab:  Name | PIN | Role | Active
+ *   Roles:      Admin   – everything (add/edit tablet details, import list, all tests)
+ *               Tester  – count, functionality test, remarks, QR on tablet, print
+ *               Counter – count, box no., print (cannot change test results)
+ *   Every request is checked here, so hiding a button in the app is not the only protection.
+ *
+ * First time (and after pasting a new version): run  setup()  once from the editor,
+ * then Deploy > Manage deployments > Edit > Version: New version > Deploy.
+ */
+
+const TABLETS_SHEET = 'Tablets';
+const USERS_SHEET = 'Users';
+const LOG_SHEET = 'Log';
+const SUMMARY_SHEET = 'Summary';
+
+// sheet header -> app field (must match the app's FIELDS list)
+const FIELDS = [
+  ['propertyNo', 'Property No'], ['assetTag', 'Asset Tag No'], ['serialNo', 'Serial No'], ['model', 'Brand / Model'],
+  ['location', 'Location / Assigned To'], ['boxNo', 'Box No'], ['inMaster', 'In Master List'], ['counted', 'Counted'],
+  ['countedBy', 'Counted By'], ['countedAt', 'Counted At'], ['status', 'Status'],
+  ['t_power', 'Power On'], ['t_battery', 'Battery Holds Charge'], ['t_charging', 'Charging Port'], ['t_screen', 'Screen Display'],
+  ['t_touch', 'Touchscreen'], ['t_camF', 'Front Camera'], ['t_camR', 'Rear Camera'], ['t_speaker', 'Speaker'],
+  ['t_mic', 'Microphone'], ['t_wifi', 'WiFi'], ['t_bt', 'Bluetooth'], ['t_gps', 'GPS'],
+  ['remarks', 'Remarks'], ['testedBy', 'Tested By'], ['testedAt', 'Tested At'], ['lockQr', 'Lock Screen QR'],
+  ['updatedBy', 'Last Updated By'], ['updatedAt', 'Last Updated']
+];
+const TEST_KEYS = ['t_power', 't_battery', 't_charging', 't_screen', 't_touch', 't_camF', 't_camR', 't_speaker', 't_mic', 't_wifi', 't_bt', 't_gps'];
+// a Fail in any of these = UNSERVICEABLE
+const CRITICAL = ['t_power', 't_battery', 't_charging', 't_camF', 't_camR', 't_wifi', 't_bt', 't_gps'];
+const IDENTITY = ['propertyNo', 'assetTag', 'serialNo'];
+const IMPORT_FIELDS = ['propertyNo', 'assetTag', 'serialNo', 'model', 'location', 'boxNo', 'inMaster', 'updatedBy'];
+
+const COUNTER_FIELDS = ['counted', 'countedBy', 'countedAt', 'boxNo'];
+const TESTER_FIELDS = COUNTER_FIELDS.concat(TEST_KEYS, ['status', 'remarks', 'testedBy', 'testedAt', 'lockQr', 'model', 'location']);
+const ROLES = ['Admin', 'Tester', 'Counter'];
+
+/* ------------------------------------------------------------------ web app */
+
+function doGet(e) {
+  return handle_(function () {
+    const p = (e && e.parameter) || {};
+    const user = auth_(p.pin);
+    const data = readTablets_();
+    const since = p.since || '';
+    return {ok: true, user: user, full: !since, serverTime: nowIso_(), rows: rowsSince_(data, since)};
+  });
+}
+
+function doPost(e) {
+  return handle_(function () {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const user = auth_(body.pin);
+    const updates = Array.isArray(body.updates) ? body.updates : [];
+    const since = body.since || '';
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      const data = readTablets_();
+      const result = applyUpdates_(data, updates, user, since);
+      writeRows_(data, result.changed);
+      writeLog_(result.log);
+      // rows changed by others since the last sync, plus every row in this batch, so the app always shows what the Sheet holds
+      const out = {};
+      rowsSince_(data, since).forEach(function (r) { out[keyOf_(r)] = r; });
+      result.touched.forEach(function (i) { const r = data.rows[i]; out[keyOf_(r)] = r; });
+      return {ok: true, user: user, full: !since, serverTime: nowIso_(), skipped: result.skipped,
+        rows: since ? Object.keys(out).map(function (k) { return out[k]; }) : data.rows};
+    } finally {
+      lock.releaseLock();
+    }
+  });
+}
+
+function handle_(fn) {
+  let res;
+  try { res = fn(); } catch (err) { res = {ok: false, error: String(err && err.message || err)}; }
+  return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ------------------------------------------------------------------ users */
+
+function auth_(pin) {
+  pin = String(pin == null ? '' : pin).trim();
+  if (!pin) throw new Error('Wrong PIN');
+  const sh = ss_().getSheetByName(USERS_SHEET);
+  if (!sh) throw new Error('No Users tab yet. Run setup() in Apps Script.');
+  const v = sh.getDataRange().getDisplayValues();
+  for (let i = 1; i < v.length; i++) {
+    const name = String(v[i][0]).trim(), p = String(v[i][1]).trim(), active = String(v[i][3]).trim().toLowerCase();
+    if (!name || p !== pin) continue;
+    if (active === 'no' || active === 'false') throw new Error('PIN disabled. Ask the Admin.');
+    return {name: name, role: normRole_(v[i][2])};
+  }
+  throw new Error('Wrong PIN');
+}
+
+function normRole_(r) {
+  r = String(r || '').trim().toLowerCase();
+  for (let i = 0; i < ROLES.length; i++) if (ROLES[i].toLowerCase() === r) return ROLES[i];
+  return 'Counter';   // unknown role gets the least access
+}
+
+function allowedFields_(role) {
+  if (role === 'Admin') return null;   // null = everything
+  return role === 'Tester' ? TESTER_FIELDS : COUNTER_FIELDS;
+}
+
+/* ------------------------------------------------------------------ data */
+
+function ss_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (!id) throw new Error('Script is not attached to the Sheet');
+  return SpreadsheetApp.openById(id);
+}
+
+function readTablets_() {
+  const sh = ss_().getSheetByName(TABLETS_SHEET);
+  if (!sh) throw new Error('No "' + TABLETS_SHEET + '" tab');
+  const lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+  const head = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const col = {};
+  FIELDS.forEach(function (f) { const i = head.indexOf(f[1]); if (i >= 0) col[f[0]] = i; });
+  ['serialNo', 'assetTag', 'propertyNo'].forEach(function (k) { if (col[k] === undefined) throw new Error('Missing column ' + k); });
+  const vals = lastRow > 1 ? sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues() : [];
+  const rows = [], index = {};
+  vals.forEach(function (v, i) {
+    const r = {};
+    Object.keys(col).forEach(function (k) { const x = v[col[k]]; if (x !== '') r[k] = x; });
+    if (r.assetTag && /^\d{6}$/.test(r.assetTag)) r.assetTag = '000000' + r.assetTag;
+    rows.push(r);
+    IDENTITY.forEach(function (k) { const x = up_(r[k]); if (x && index[x] === undefined) index[x] = i; });
+  });
+  return {sh: sh, head: head, col: col, rows: rows, index: index, width: lastCol};
+}
+
+function up_(x) { return String(x == null ? '' : x).trim().toUpperCase(); }
+function keyOf_(r) { return up_(r.serialNo || r.assetTag || r.propertyNo); }
+function nowIso_() { return new Date().toISOString(); }
+function nowHuman_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Manila', 'yyyy-MM-dd HH:mm'); }
+
+function rowsSince_(data, since) {
+  if (!since) return data.rows;
+  return data.rows.filter(function (r) { return r.updatedAt && String(r.updatedAt) > since; });
+}
+
+function findRow_(data, u) {
+  const keys = [u.serialNo, u.assetTag, u.propertyNo].map(up_).filter(String);
+  for (let i = 0; i < keys.length; i++) if (data.index[keys[i]] !== undefined) return data.index[keys[i]];
+  return -1;
+}
+
+function computeStatus_(r) {
+  const v = TEST_KEYS.map(function (k) { return r[k] || ''; });
+  if (CRITICAL.some(function (k) { return r[k] === 'Fail'; })) return 'Unserviceable';
+  if (v.indexOf('Fail') >= 0 && v.every(function (x) { return x; })) return 'Serviceable';
+  if (v.every(function (x) { return !x; }) || v.every(function (x) { return x === 'N/A'; })) return 'Not Tested';
+  if (v.every(function (x) { return x; }) && v.indexOf('Pass') >= 0) return 'Serviceable';
+  return 'Incomplete';
+}
+
+function applyUpdates_(data, updates, user, since) {
+  const allowed = allowedFields_(user.role), now = nowIso_();
+  const changed = {}, touched = [], skipped = [], log = [];
+  updates.forEach(function (u) {
+    if (!u || typeof u !== 'object') return;
+    if (u.assetTag && /^\d{6}$/.test(String(u.assetTag).trim())) u.assetTag = '000000' + String(u.assetTag).trim();
+    const k = keyOf_(u); if (!k) return;
+    let i = findRow_(data, u);
+    const importOnly = Object.keys(u).every(function (f) { return IMPORT_FIELDS.indexOf(f) >= 0; });
+    const fresh = i < 0;
+    if (fresh) {
+      // a tablet found but not in the list: anyone may add it; only the Admin can add master-list rows
+      const r = {};
+      IDENTITY.concat(['model', 'location', 'boxNo']).forEach(function (f) { if (u[f]) r[f] = String(u[f]).trim(); });
+      r.inMaster = user.role === 'Admin' && u.inMaster === 'Yes' ? 'Yes' : 'No';
+      data.rows.push(r); i = data.rows.length - 1;
+      IDENTITY.forEach(function (f) { const x = up_(r[f]); if (x && data.index[x] === undefined) data.index[x] = i; });
+    }
+    const row = data.rows[i];
+    touched.push(i);
+    // someone else changed this tablet after this device last synced: keep theirs, the app shows it
+    if (!fresh && !importOnly && since && row.updatedAt && String(row.updatedAt) > since && row.updatedBy !== user.name) { skipped.push(k); return; }
+    const diffs = [];
+    Object.keys(u).forEach(function (f) {
+      if (f === 'status' || f === 'updatedBy' || f === 'updatedAt' || data.col[f] === undefined) return;
+      if (allowed && allowed.indexOf(f) < 0) return;                                   // not allowed for this role
+      if (!fresh && IDENTITY.indexOf(f) >= 0 && user.role !== 'Admin') return;          // tablet identity: Admin only
+      if (importOnly && !fresh && row[f]) return;                                       // list import only fills blanks
+      let v = u[f] == null ? '' : String(u[f]).trim();
+      // a new count or test is recorded under the signed-in name, never a name typed on the device
+      if ((f === 'countedBy' || f === 'testedBy') && v && v !== (row[f] || '')) v = user.name;
+      if ((row[f] || '') !== v) { if (v) row[f] = v; else delete row[f]; diffs.push(f); }
+    });
+    if (!diffs.length && !fresh) return;
+    if (diffs.some(function (f) { return TEST_KEYS.indexOf(f) >= 0; }) || TEST_KEYS.some(function (t) { return row[t]; })) {
+      const st = computeStatus_(row);
+      if (st === 'Not Tested') delete row.status; else row.status = st;
+    }
+    row.updatedBy = user.name; row.updatedAt = now;
+    changed[i] = true;
+    log.push([nowHuman_(), user.name + ' (' + user.role + ')', k, fresh ? 'add' : 'update',
+      diffs.slice(0, 8).map(function (f) { return f + '=' + (row[f] || ''); }).join('; ') + (row.status ? '; status=' + row.status : '')]);
+  });
+  return {changed: Object.keys(changed).map(Number), touched: touched, skipped: skipped, log: log};
+}
+
+function toValues_(data, r) {
+  const v = new Array(data.width).fill('');
+  Object.keys(data.col).forEach(function (k) { if (r[k] !== undefined) v[data.col[k]] = r[k]; });
+  return v;
+}
+
+function writeRows_(data, idxs) {
+  if (!idxs.length) return;
+  const sh = data.sh;
+  if (idxs.length > 25) {   // many rows: one write is faster than many
+    const all = data.rows.map(function (r) { return toValues_(data, r); });
+    const rg = sh.getRange(2, 1, all.length, data.width);
+    rg.setNumberFormat('@'); rg.setValues(all);
+    return;
+  }
+  idxs.forEach(function (i) {
+    const rg = sh.getRange(i + 2, 1, 1, data.width);
+    rg.setNumberFormat('@'); rg.setValues([toValues_(data, data.rows[i])]);
+  });
+}
+
+function writeLog_(rows) {
+  if (!rows.length) return;
+  let sh = ss_().getSheetByName(LOG_SHEET);
+  if (!sh) { sh = ss_().insertSheet(LOG_SHEET); sh.appendRow(['Server Time', 'User', 'Serial / Key', 'Action', 'Details']); sh.setFrozenRows(1); }
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
+}
+
+/* ------------------------------------------------------------------ one-time setup */
+
+/** Run once from the Apps Script editor after pasting this file. Safe to run again. */
+function setup() {
+  const ss = ss_();
+  // 1. Users tab
+  let us = ss.getSheetByName(USERS_SHEET);
+  if (!us) {
+    us = ss.insertSheet(USERS_SHEET);
+    us.getRange('A1:D1').setValues([['Name', 'PIN', 'Role', 'Active']]).setFontWeight('bold');
+    us.setFrozenRows(1);
+    us.getRange('B:B').setNumberFormat('@');
+    const pin = String(Math.floor(100000 + Math.random() * 900000));
+    us.getRange('A2:D2').setValues([['Admin', pin, 'Admin', 'Yes']]);
+    us.getRange('C2:C500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ROLES, true).build());
+    us.getRange('D2:D500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Yes', 'No'], true).build());
+    Logger.log('Users tab created. First Admin PIN: ' + pin + '  (change the name and PIN in the Users tab)');
+  }
+  // 2. keep IDs and dates as text, so asset tags keep their leading zeros
+  const data = readTablets_();
+  ['propertyNo', 'assetTag', 'serialNo', 'countedAt', 'testedAt', 'lockQr', 'updatedAt'].forEach(function (k) {
+    if (data.col[k] !== undefined) data.sh.getRange(2, data.col[k] + 1, Math.max(data.sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+  });
+  // 3. old status words and the new Unserviceable rule
+  const legacy = {Working: 'Serviceable', Defective: 'Unserviceable'};
+  const fix = [];
+  data.rows.forEach(function (r, i) {
+    const st = TEST_KEYS.some(function (t) { return r[t]; }) ? computeStatus_(r) : (legacy[r.status] || r.status || '');
+    const want = st === 'Not Tested' ? '' : st;
+    if ((r.status || '') !== want) { if (want) r.status = want; else delete r.status; fix.push(i); }
+  });
+  writeRows_(data, fix);
+  Logger.log('Status updated on ' + fix.length + ' row(s).');
+  // 4. Summary tab
+  const sm = ss.getSheetByName(SUMMARY_SHEET);
+  if (sm) {
+    sm.getRange('A5:B6').setValues([['Serviceable', '=COUNTIF(Tablets!K2:K,"Serviceable")'], ['Unserviceable', '=COUNTIF(Tablets!K2:K,"Unserviceable")']]);
+  }
+  Logger.log('Setup done.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Tablet Inventory').addItem('Run setup (users, status words, summary)', 'setup').addToUi();
+}
