@@ -44,7 +44,7 @@ function qrText(t){
   return ['TABLET INVENTORY',
     'Property No: ' + (t.p || ''), 'Asset Tag No: ' + (t.a || ''), 'Serial No: ' + (t.s || ''),
     t.m ? 'Model: ' + t.m : '', t.b ? 'Box No: ' + t.b : '',
-    'Status: ' + (t.st || 'NOT TESTED').toUpperCase(),
+    'Status: ' + (({Working: 'Serviceable', Defective: 'Unserviceable'})[t.st] || t.st || 'NOT TESTED').toUpperCase(),
     t.ta ? 'Tested: ' + t.ta + (t.tb ? ' by ' + t.tb : '') : ''
   ].filter(Boolean).join('\n');
 }
@@ -112,9 +112,9 @@ function drawWallpaper(t){
   g.beginPath(); g.moveTo(mid, y + 1.5 * u); g.lineTo(mid, y + cellH * 2 - 1.5 * u); g.stroke();
   y += cellH * 2 + 3 * u;
   // status bar
-  const st = t.st || 'Not Tested', ok = st === 'Working', bad = st === 'Defective';
+  const st = ({Working: 'Serviceable', Defective: 'Unserviceable'})[t.st] || t.st || 'Not Tested', ok = st === 'Serviceable', bad = st === 'Unserviceable';
   g.fillStyle = ok ? '#2f7d5c' : bad ? '#b23b32' : '#6a7688'; roundRect(g, ix, y, iw, stH, 1.6 * u); g.fill();
-  const label = ok ? 'Working' : bad ? 'Defective' : st;
+  const label = st.toUpperCase();
   font(700, 4.4 * u); const lw = g.measureText(label).width, icon = 4.2 * u, gap = 2 * u, sx = mid - (lw + icon + gap) / 2, sy = y + stH / 2;
   g.strokeStyle = '#fff'; g.lineWidth = 0.8 * u; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
   if (ok) { g.moveTo(sx, sy); g.lineTo(sx + icon * 0.38, sy + icon * 0.38); g.lineTo(sx + icon, sy - icon * 0.4); }
@@ -161,7 +161,7 @@ function render(){
       <span>Serial No</span><b>${esc(tab.s || '—')}</b>
       ${tab.m ? `<span>Model</span><b>${esc(tab.m)}</b>` : ''}
       ${tab.b ? `<span>Box No</span><b>${esc(tab.b)}</b>` : ''}
-      <span>Status</span><b>${esc(tab.st || 'Not Tested')}</b>
+      <span>Status</span><b>${esc(({Working: 'Serviceable', Defective: 'Unserviceable'})[tab.st] || tab.st || 'Not Tested')}</b>
       ${tab.ta ? `<span>Tested</span><b>${esc(tab.ta)}${tab.tb ? ' by ' + esc(tab.tb) : ''}</b>` : ''}
     </div></div>`;
 }

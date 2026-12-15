@@ -1,5 +1,7 @@
 // Offline cache for Tablet Inventory. Bump VERSION when you upload new files.
-const VERSION = 'ti-v2.14.0';
+// one cache per app folder, so the live app and the test copy never remove each other's files
+const SCOPE = self.registration.scope;
+const VERSION = 'ti-v2.15.0 ' + SCOPE;
 const CDN = ['https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'https://cdn.jsdelivr.net/npm/@fontsource-variable/ibm-plex-sans@5.3.1/files/ibm-plex-sans-latin-wght-normal.woff2'];
 const FILES = ['./', 'index.html', 'tag.html', 'manifest.webmanifest'].concat(CDN);
 self.addEventListener('install', e => {
@@ -7,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.filter(f => !CDN.includes(f))).then(() => Promise.all(CDN.map(u => c.add(u).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && (k.endsWith(' ' + SCOPE) || !k.includes(' '))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
