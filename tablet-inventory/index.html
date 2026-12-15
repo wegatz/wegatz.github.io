@@ -479,7 +479,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.18.0';
+const APP_VERSION = '2.19.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -519,6 +519,8 @@ if (!settings.url) settings.url = SHEET_URL;
 if (settings.layoutV !== 12) { delete settings.page; delete settings.piece; settings.layoutV = 12; LS.set('ti_settings', settings); }
 if (LEGACY_STATUS_SETTING[settings.labWhich]) settings.labWhich = LEGACY_STATUS_SETTING[settings.labWhich];
 let printed = LS.get('ti_printed', {});
+// before 2.19 a sticker counted as printed as soon as the print view opened; those marks are not reliable
+if (settings.printV !== 2) { printed = {}; LS.set('ti_printed', printed); settings.printV = 2; LS.set('ti_settings', settings); }
 let lastSync = LS.get('ti_lastSync', null);
 let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
 let syncState = 'off', syncError = '';
@@ -744,10 +746,19 @@ function afterTestChange(it, prev){
   if (it.status === 'Not Tested') { it.testedBy = ''; it.testedAt = ''; } else { it.testedBy = settings.name || ''; it.testedAt = nowHuman(); }
   if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
   touch(it); renderDetail();
-  if (DONE(it.status) && it.status !== prev) {   // just finished, or the result changed: offer the sticker right away
-    toast('Marked as ' + it.status, it.status === 'Serviceable' ? 'ok' : 'bad');
-    setTimeout(() => openQuickPrint(keyOf(it), true), 350);
-  }
+  if (DONE(it.status) && it.status !== prev) setTimeout(() => showTestDone(keyOf(it)), 250);   // just finished, or the result changed
+}
+// confirmation that the functionality test of this tablet is finished
+function showTestDone(k){
+  const it = items[k]; if (!it) return;
+  const s = statusOf(it), ok = s === 'Serviceable', minor = minorFails(it), crit = CRITICAL.filter(x => it[x] === 'Fail').map(x => TEST_LABEL[x]);
+  const i = navKeys.indexOf(k), next = i >= 0 && i < navKeys.length - 1 ? navKeys[i + 1] : null;
+  dlg(`<div class="dh"><h2>Functionality test done</h2><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
+    <div class="db"><div class="status-hero ${s}" style="margin:0 0 14px"><div class="ic">${icon(ok ? 'check' : 'x')}</div><div><b>${esc(it.propertyNo || it.serialNo)} is ${s.toUpperCase()}</b>
+      <span>${ok ? (minor.length ? 'Minor issue: ' + esc(minor.join(', ')) : 'All tests passed') : 'Failed: ' + esc(crit.join(', '))}</span></div></div>
+      <p class="muted small" style="margin:0">Saved and sent to the Google Sheet. Tested by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}.</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Change results</button>
+      ${next ? `<button class="btn primary" onclick="closeDlg();navTo(1)">Done, next tablet</button>` : `<button class="btn primary" onclick="closeDlg();toast('Test saved','ok')">Done</button>`}</div>`);
 }
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
 function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
@@ -913,7 +924,7 @@ function openQuickPrint(k, justDone){
   const it = items[k]; if (!it) return;
   const d = pieceDims(), p = pieceCfg(), s = statusOf(it);
   const num = (id, v, lbl) => `<label class="f">${lbl}<input class="field" id="${id}" type="number" min="20" max="150" step="0.5" value="${v}" onchange="setPiece(${jsArg(k)},${justDone ? 1 : 0})"></label>`;
-  dlg(`<div class="dh"><div><h2>${justDone ? 'Tablet done. Print its sticker?' : 'Print sticker'}</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}, ${esc(s)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
+  dlg(`<div class="dh"><div><h2>Print sticker</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}, ${esc(s)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
     <div class="db"><div class="qp">
       <div class="lab1">${labelHtml(it, d)}</div>
       <div style="flex:1;min-width:180px">
@@ -962,13 +973,33 @@ ${css}
 function fit(){ var px = ${d.pw} * 96 / 25.4; document.documentElement.style.setProperty('--z', Math.min(1, (innerWidth - 16) / px)); }
 fit(); addEventListener('resize', fit);
 addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });
+addEventListener('afterprint', function(){ var b = document.querySelector('.bar b'); if (b) b.innerHTML = 'Print screen closed. Go back to the Tablet Inventory app and confirm if the sticker printed.'; });
 <\/script></body></html>`;
-  arr.forEach(it => { printed[keyOf(it)] = now; }); LS.set('ti_printed', printed);
+  // not marked as printed yet: the app asks when the person comes back from the print screen
+  pendingPrint = {keys: arr.map(keyOf), at: Date.now()}; LS.set('ti_pendingPrint', pendingPrint);
   const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
   const w = window.open(url, '_blank');
   if (!w) { leaving = true; location.href = url; }   // pop-ups blocked: open the print view in this tab (Back returns to the app)
   setTimeout(() => { if (current === 'labels') renderLabels(); else if (current === 'detail') renderDetail(); }, 300);
 }
+
+let pendingPrint = LS.get('ti_pendingPrint', null);
+function askPrinted(){
+  if (!pendingPrint || !pendingPrint.keys || !pendingPrint.keys.length) return;
+  if (Date.now() - pendingPrint.at < 1500 || document.visibilityState !== 'visible' || document.getElementById('dlg').classList.contains('on')) return;
+  const n = pendingPrint.keys.length, first = items[pendingPrint.keys[0]] || {};
+  dlg(`<div class="dh"><h2>Did the sticker print?</h2></div><div class="db"><p style="margin:0">${n === 1 ? 'Sticker for <b>' + esc(first.propertyNo || first.serialNo || pendingPrint.keys[0]) + '</b>' : '<b>' + fmt(n) + ' stickers</b>'}. Check the printer, then confirm.</p>
+    <p class="muted small" style="margin:10px 0 0">Only stickers that really came out of the printer are marked as printed.</p></div>
+    <div class="df"><button class="btn" onclick="confirmPrinted(false)">No, not printed</button><button class="btn success" onclick="confirmPrinted(true)">${icon('check')}Yes, printed</button></div>`);
+}
+function confirmPrinted(yes){
+  const p = pendingPrint; pendingPrint = null; LS.set('ti_pendingPrint', null); closeDlg();
+  if (yes && p) { const now = nowHuman(); p.keys.forEach(k => { printed[k] = now; }); LS.set('ti_printed', printed); toast('Marked as printed', 'ok'); }
+  else toast('Not marked as printed. You can print it again.');
+  refresh();
+}
+document.addEventListener('visibilitychange', () => setTimeout(askPrinted, 300));
+window.addEventListener('focus', () => setTimeout(askPrinted, 300));
 
 /* ---------------- scanner ---------------- */
 let scanGen = 0, scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
@@ -1398,7 +1429,7 @@ window.addEventListener('popstate', () => {
 /* ---------------- start ---------------- */
 readSetupHash(); readLoginHash();
 go('home'); updateSyncBtn(); updateWho();
-if (pendingLogin) askLoginName(); else if (!settings.pin) askName(); else sync(true);
+if (pendingLogin) askLoginName(); else if (!settings.pin) askName(); else { sync(true); askPrinted(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
