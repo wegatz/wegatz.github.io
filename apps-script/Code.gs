@@ -1,8 +1,9 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.15.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.16.0
  *
  * Role-based access:
- *   Users tab:  Name | PIN | Role | Active
+ *   Users tab:  Name | PIN | Role | Active | Login Token
+ *   Sign in:    personal PIN, or the member's login QR (made by the Admin in the app) plus their name
  *   Roles:      Admin   – everything (add/edit tablet details, import list, all tests)
  *               Tester  – count, functionality test, remarks, QR on tablet, print
  *               Counter – count, box no., print (cannot change test results)
@@ -43,6 +44,12 @@ const ROLES = ['Admin', 'Tester', 'Counter'];
 function doGet(e) {
   return handle_(function () {
     const p = (e && e.parameter) || {};
+    if (p.action === 'login') return login_(p.token, p.name);
+    if (p.action === 'users' || p.action === 'newqr') {
+      const admin = auth_(p.pin);
+      if (admin.role !== 'Admin') throw new Error('Only the Admin can manage login QR codes');
+      return {ok: true, users: loginUsers_(p.action === 'newqr' ? p.name : '')};
+    }
     const user = auth_(p.pin);
     const data = readTablets_();
     const since = p.since || '';
@@ -83,19 +90,64 @@ function handle_(fn) {
 
 /* ------------------------------------------------------------------ users */
 
+// a credential is a member's PIN or their login-QR token
 function auth_(pin) {
   pin = String(pin == null ? '' : pin).trim();
   if (!pin) throw new Error('Wrong PIN');
-  const sh = ss_().getSheetByName(USERS_SHEET);
-  if (!sh) throw new Error('No Users tab yet. Run setup() in Apps Script.');
-  const v = sh.getDataRange().getDisplayValues();
+  const v = usersSheet_().getDataRange().getDisplayValues();
   for (let i = 1; i < v.length; i++) {
-    const name = String(v[i][0]).trim(), p = String(v[i][1]).trim(), active = String(v[i][3]).trim().toLowerCase();
-    if (!name || p !== pin) continue;
-    if (active === 'no' || active === 'false') throw new Error('PIN disabled. Ask the Admin.');
+    const name = String(v[i][0]).trim(), p = String(v[i][1]).trim(), token = String(v[i][4] || '').trim();
+    if (!name || (p !== pin && !(token && token === pin))) continue;
+    if (!isActive_(v[i][3])) throw new Error('PIN disabled. Ask the Admin.');
     return {name: name, role: normRole_(v[i][2])};
   }
   throw new Error('Wrong PIN');
+}
+
+function usersSheet_() {
+  const sh = ss_().getSheetByName(USERS_SHEET);
+  if (!sh) throw new Error('No Users tab yet. Run setup() in Apps Script.');
+  return sh;
+}
+function isActive_(a) { a = String(a || '').trim().toLowerCase(); return a !== 'no' && a !== 'false'; }
+// names are compared without case, accents, dots or extra spaces (Niño = nino)
+function normName_(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+// member scanned their login QR and typed their name
+function login_(token, name) {
+  token = String(token || '').trim();
+  if (token.length < 16) throw new Error('This login QR is not valid. Ask the Admin for a new one.');
+  const v = usersSheet_().getDataRange().getDisplayValues();
+  for (let i = 1; i < v.length; i++) {
+    if (String(v[i][4] || '').trim() !== token) continue;
+    if (!isActive_(v[i][3])) throw new Error('This account is disabled. Ask the Admin.');
+    if (!normName_(name) || normName_(name) !== normName_(v[i][0])) throw new Error('The name does not match this QR code. Type your full name as the Admin saved it.');
+    return {ok: true, cred: token, user: {name: String(v[i][0]).trim(), role: normRole_(v[i][2])}};
+  }
+  throw new Error('This login QR is no longer valid. Ask the Admin for a new one.');
+}
+
+// Admin: every active member with a login token (made when missing); renew = give that member a new QR
+function loginUsers_(renew) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = usersSheet_();
+    if (String(sh.getRange(1, 5).getDisplayValue()).trim() !== 'Login Token') sh.getRange(1, 5).setValue('Login Token').setFontWeight('bold');
+    const v = sh.getDataRange().getDisplayValues(), out = [];
+    for (let i = 1; i < v.length; i++) {
+      const name = String(v[i][0]).trim(); if (!name) continue;
+      let token = String(v[i][4] || '').trim();
+      if (!token || (renew && normName_(renew) === normName_(name))) {
+        token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+        sh.getRange(i + 1, 5).setNumberFormat('@').setValue(token);
+      }
+      out.push({name: name, role: normRole_(v[i][2]), active: isActive_(v[i][3]), token: token});
+    }
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function normRole_(r) {
@@ -247,7 +299,7 @@ function setup() {
   let us = ss.getSheetByName(USERS_SHEET);
   if (!us) {
     us = ss.insertSheet(USERS_SHEET);
-    us.getRange('A1:D1').setValues([['Name', 'PIN', 'Role', 'Active']]).setFontWeight('bold');
+    us.getRange('A1:E1').setValues([['Name', 'PIN', 'Role', 'Active', 'Login Token']]).setFontWeight('bold');
     us.setFrozenRows(1);
     us.getRange('B:B').setNumberFormat('@');
     const pin = String(Math.floor(100000 + Math.random() * 900000));
@@ -256,6 +308,7 @@ function setup() {
     us.getRange('D2:D500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Yes', 'No'], true).build());
     Logger.log('Users tab created. First Admin PIN: ' + pin + '  (change the name and PIN in the Users tab)');
   }
+  if (String(us.getRange(1, 5).getDisplayValue()).trim() !== 'Login Token') us.getRange(1, 5).setValue('Login Token').setFontWeight('bold');
   // 2. keep IDs and dates as text, so asset tags keep their leading zeros
   const data = readTablets_();
   ['propertyNo', 'assetTag', 'serialNo', 'countedAt', 'testedAt', 'lockQr', 'updatedAt'].forEach(function (k) {
