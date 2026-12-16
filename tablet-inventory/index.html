@@ -385,6 +385,8 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
   <section class="view" id="v-labels">
     <div class="page-head"><div><h1>Labels</h1><p>Print many stickers on full sheets. For one tablet, use Print this: it prints on one pre-cut sticker.</p></div>
       <button class="btn primary lg" id="btnPrint" onclick="printSelected()"><svg class="i"><use href="#i-print"/></svg>Print</button></div>
+    <div class="card" id="batchCard"><div class="card-h"><div><h2>Ready to print, by batch</h2><p id="batchInfo"></p></div></div>
+      <div id="batchList"></div></div>
     <div class="card"><div class="card-h"><div><h2>1. Stickers to print</h2><p id="labInfo"></p></div></div>
       <div class="card-b form two">
         <label class="f">Tablets
@@ -487,7 +489,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.22.0';
+const APP_VERSION = '2.23.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -966,6 +968,28 @@ function renderLabWho(){
   el.value = cur === me && me ? 'me' : cur;
   if (el.value === '' ) el.value = '*';
 }
+// confirmed checks not yet printed, oldest check first, cut into sheets of 12: nothing mixed up, nothing skipped
+let batches = [];
+function renderBatches(){
+  const d = labelDims(), per = d.c.cols * d.c.rows, who = labWhoValue();
+  const ready = Object.values(items).filter(it => confirmed(it) && !printed[keyOf(it)] && (who === '*' || doneBy(it) === who))
+    .sort((a, b) => String(a.testedAt).localeCompare(String(b.testedAt)) || keyOf(a).localeCompare(keyOf(b)));
+  batches = []; for (let i = 0; i < ready.length; i += per) batches.push(ready.slice(i, i + per));
+  document.getElementById('batchInfo').textContent = ready.length
+    ? `${fmt(ready.length)} checked sticker${ready.length === 1 ? '' : 's'} not printed yet, in order of checking, ${per} per sheet`
+    : 'All checked tablets are printed.';
+  document.getElementById('batchList').innerHTML = batches.length ? `<div class="rows">${batches.map((b, i) => { const full = b.length === per;
+    return `<div class="r"><div class="m" style="cursor:default"><b>Batch ${i + 1}: ${fmt(b.length)} of ${per}${full ? '' : ` <span class="badge Incomplete">waiting for ${per - b.length} more</span>`}</b>
+      <span style="white-space:normal">Checked ${esc(b[0].testedAt)} to ${esc(b[b.length - 1].testedAt)}: ${esc(b.map(it => it.propertyNo || it.serialNo).join(', '))}</span></div>
+      <button class="btn ${full ? 'primary' : ''}" onclick="printBatch(${i})">${icon('print')}${full ? 'Print' : 'Print now'}</button></div>`; }).join('')}</div>`
+    : '<div class="empty small">Nothing waiting. Checked tablets appear here until their sticker is printed.</div>';
+}
+function printBatch(i){
+  const b = batches[i]; if (!b) return;
+  if (i > 0 && !confirm('Batch ' + (i + 1) + ' is not the oldest. Print it anyway?')) return;
+  const d = labelDims(); d.c = Object.assign({}, d.c, {skip: 0, copies: 1});
+  printLabels(b, d);
+}
 function toPrint(){ const set = labelSet(); return labSel.size ? sortItems(Object.values(items).filter(it => labSel.has(keyOf(it)))) : set; }
 function selectShown(){ labelSet().forEach(it => labSel.add(keyOf(it))); renderLabels(); }
 function toggleSel(k){ labSel.has(k) ? labSel.delete(k) : labSel.add(k); renderLabels(); }
@@ -980,6 +1004,7 @@ function renderLabels(){
   const d = labelDims(), c = d.c, per = c.cols * c.rows;
   document.getElementById('labWhich').value = settings.labWhich || 'Serviceable';
   renderLabWho();
+  renderBatches();
   document.getElementById('pPaper').value = c.paper; document.getElementById('pCols').value = c.cols; document.getElementById('pRows').value = c.rows;
   document.getElementById('pMargin').value = c.margin; document.getElementById('pGap').value = c.gap; document.getElementById('pCopies').value = c.copies;
   document.getElementById('pSkip').value = c.skip; document.getElementById('pCut').checked = c.cut;
@@ -1035,10 +1060,12 @@ function printLabels(arr, dims){
   const css = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch(e){ return []; } })
     .filter(r => r.selectorText && /(^|[\s,])\.(label|sheet)\b/.test(r.selectorText) && !/labprev/.test(r.selectorText)).map(r => r.cssText).join('\n');
   // printed from its own page: Android prints the page as it is when the print screen opens, so nothing else may be on it
-  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  // the page is laid out at the real paper width, so a phone prints it full size like a PC (no shrinking, no text boosting)
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=${Math.ceil(d.pw * 96 / 25.4) + 16}">
 <title>${esc(title)}</title><style>
 @page{size:${d.pw}mm ${d.ph}mm;margin:0}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media print{html,body{width:${d.pw}mm}}
 ${css}
 .label,.sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#0c2b55;color:#fff;font:14px/1.4 system-ui,sans-serif}
