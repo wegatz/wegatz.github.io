@@ -1,5 +1,5 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.17.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.18.0
  *
  * Role-based access:
  *   Users tab:  Name | PIN | Role | Active | Login Token
@@ -28,15 +28,18 @@ const FIELDS = [
   ['t_touch', 'Touchscreen'], ['t_camF', 'Front Camera'], ['t_camR', 'Rear Camera'], ['t_speaker', 'Speaker'],
   ['t_mic', 'Microphone'], ['t_wifi', 'WiFi'], ['t_bt', 'Bluetooth'], ['t_gps', 'GPS'],
   ['remarks', 'Remarks'], ['testedBy', 'Tested By'], ['testedAt', 'Tested At'], ['lockQr', 'Lock Screen QR'],
-  ['updatedBy', 'Last Updated By'], ['updatedAt', 'Last Updated']
+  ['updatedBy', 'Last Updated By'], ['updatedAt', 'Last Updated'],
+  ['printedAt', 'Printed At'], ['printedBy', 'Printed By']
 ];
+// columns added to the Tablets tab automatically when missing (added after the first release)
+const AUTO_COLUMNS = ['Printed At', 'Printed By'];
 const TEST_KEYS = ['t_power', 't_battery', 't_charging', 't_screen', 't_touch', 't_camF', 't_camR', 't_speaker', 't_mic', 't_wifi', 't_bt', 't_gps'];
 // a Fail in any of these = UNSERVICEABLE
 const CRITICAL = ['t_power', 't_battery', 't_charging', 't_camF', 't_camR', 't_wifi', 't_bt', 't_gps'];
 const IDENTITY = ['propertyNo', 'assetTag', 'serialNo'];
 const IMPORT_FIELDS = ['propertyNo', 'assetTag', 'serialNo', 'model', 'location', 'boxNo', 'inMaster', 'updatedBy'];
 
-const COUNTER_FIELDS = ['counted', 'countedBy', 'countedAt', 'boxNo'];
+const COUNTER_FIELDS = ['counted', 'countedBy', 'countedAt', 'boxNo', 'printedAt', 'printedBy'];
 const TESTER_FIELDS = COUNTER_FIELDS.concat(TEST_KEYS, ['status', 'remarks', 'testedBy', 'testedAt', 'lockQr', 'model', 'location']);
 const ROLES = ['Admin', 'Tester', 'Counter'];
 
@@ -204,8 +207,14 @@ function ss_() {
 function readTablets_() {
   const sh = ss_().getSheetByName(TABLETS_SHEET);
   if (!sh) throw new Error('No "' + TABLETS_SHEET + '" tab');
-  const lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
-  const head = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  let lastCol = sh.getLastColumn();
+  const lastRow = sh.getLastRow();
+  let head = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const add = AUTO_COLUMNS.filter(function (h) { return head.indexOf(h) < 0; });
+  if (add.length) {   // e.g. Printed At / Printed By: sticker printing is shared by every device
+    sh.getRange(1, lastCol + 1, 1, add.length).setValues([add]).setFontWeight('bold');
+    head = head.concat(add); lastCol += add.length;
+  }
   const col = {};
   FIELDS.forEach(function (f) { const i = head.indexOf(f[1]); if (i >= 0) col[f[0]] = i; });
   ['serialNo', 'assetTag', 'propertyNo'].forEach(function (k) { if (col[k] === undefined) throw new Error('Missing column ' + k); });
@@ -276,7 +285,7 @@ function applyUpdates_(data, updates, user, since) {
       if (importOnly && !fresh && row[f]) return;                                       // list import only fills blanks
       let v = u[f] == null ? '' : String(u[f]).trim();
       // a new count or test is recorded under the signed-in name, never a name typed on the device
-      if ((f === 'countedBy' || f === 'testedBy') && v && v !== (row[f] || '')) v = user.name;
+      if ((f === 'countedBy' || f === 'testedBy' || f === 'printedBy') && v && v !== (row[f] || '')) v = user.name;
       if ((row[f] || '') !== v) { if (v) row[f] = v; else delete row[f]; diffs.push(f); }
     });
     if (!diffs.length && !fresh) return;

@@ -489,7 +489,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.23.0';
+const APP_VERSION = '2.24.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -510,7 +510,8 @@ const FIELDS = [
   ['propertyNo','Property No'],['assetTag','Asset Tag No'],['serialNo','Serial No'],['model','Brand / Model'],['location','Location / Assigned To'],['boxNo','Box No'],
   ['inMaster','In Master List'],['counted','Counted'],['countedBy','Counted By'],['countedAt','Counted At'],['status','Status'],
   ...TEST_KEYS.map(k => [k, SHEET_TEST_NAMES[k]]),
-  ['remarks','Remarks'],['testedBy','Tested By'],['testedAt','Tested At'],['lockQr','Lock Screen QR'],['updatedBy','Last Updated By'],['updatedAt','Last Updated']
+  ['remarks','Remarks'],['testedBy','Tested By'],['testedAt','Tested At'],['lockQr','Lock Screen QR'],['updatedBy','Last Updated By'],['updatedAt','Last Updated'],
+  ['printedAt','Printed At'],['printedBy','Printed By']
 ];
 
 /* ---------------- storage ---------------- */
@@ -528,9 +529,10 @@ if (!settings.url) settings.url = SHEET_URL;
 // sticker sheet is 12 per A4 with no gap: drop older layouts saved on this device
 if (settings.layoutV !== 13) { delete settings.page; delete settings.piece; settings.layoutV = 13; LS.set('ti_settings', settings); }   // 13: no gap between stickers
 if (LEGACY_STATUS_SETTING[settings.labWhich]) settings.labWhich = LEGACY_STATUS_SETTING[settings.labWhich];
-let printed = LS.get('ti_printed', {});
-// before 2.19 a sticker counted as printed as soon as the print view opened; those marks are not reliable
-if (settings.printV !== 2) { printed = {}; LS.set('ti_printed', printed); settings.printV = 2; LS.set('ti_settings', settings); }
+// printed stickers are saved in the Google Sheet (Printed At / Printed By), so every device sees them.
+// marks kept on this device by 2.19 to 2.23 are moved to the Sheet once (older marks were not reliable)
+const legacyPrinted = settings.printV === 2 ? LS.get('ti_printed', {}) : {};
+const printedOn = it => String((it && it.printedAt) || '').slice(0, 16);
 let lastSync = LS.get('ti_lastSync', null);
 let serverTime = LS.get('ti_serverTime', null), lastFull = LS.get('ti_lastFull', 0);
 let syncState = 'off', syncError = '';
@@ -773,7 +775,7 @@ function renderDetail(){
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
               ${can('test') ? `<button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>` : ''}
               <button class="btn" onclick="openQuickPrint(${jsArg(k)})">${icon('print')}Print sticker</button>
-              ${printed[k] ? `<span class="muted small">Label printed ${esc(printed[k])}</span>` : ''}
+              ${it.printedAt ? `<span class="muted small">Sticker printed ${esc(printedOn(it))}${it.printedBy ? ' by ' + esc(it.printedBy) : ''}</span>` : ''}
             </div></div></div>
       </div>
     </div>`;
@@ -786,6 +788,7 @@ function afterTestChange(it, prev){
   const was = confirmed(it);
   it.status = computeStatus(it);
   it.testedBy = ''; it.testedAt = '';
+  if (it.printedAt) { it.printedAt = ''; it.printedBy = ''; }   // the printed sticker no longer matches: print it again
   if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
   touch(it); renderDetail();
   if (DONE(it.status) && (!DONE(prev) || was)) setTimeout(() => askConfirmCheck(keyOf(it)), 250);   // all results in, or a confirmed check was changed: ask to confirm
@@ -821,7 +824,7 @@ function askResetCheck(){
 function resetCheck(){
   const it = items[detailKey]; if (!it) return;
   TEST_KEYS.forEach(x => { it[x] = ''; });
-  it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = '';
+  it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = ''; it.printedAt = ''; it.printedBy = '';
   touch(it); closeDlg(); renderDetail(); toast('Functionality check reset');
 }
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
@@ -943,10 +946,10 @@ function labelSet(){
   const q = document.getElementById('labQ').value.trim().toUpperCase();
   let set = all;
   if (which === 'Serviceable') set = all.filter(it => statusOf(it) === 'Serviceable');
-  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Serviceable' && !printed[keyOf(it)]);
+  if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Serviceable' && !it.printedAt);
   if (which === 'Unserviceable') set = all.filter(it => statusOf(it) === 'Unserviceable');
   if (which === 'counted') set = all.filter(it => it.counted === 'Yes');
-  if (which === 'notprinted') set = all.filter(it => DONE(statusOf(it)) && !printed[keyOf(it)]);
+  if (which === 'notprinted') set = all.filter(it => DONE(statusOf(it)) && !it.printedAt);
   const who = labWhoValue();
   if (who !== '*') set = set.filter(it => doneBy(it) === who);
   if (q) set = set.filter(it => [it.serialNo, it.assetTag, it.propertyNo, it.boxNo].some(x => String(x || '').toUpperCase().includes(q)));
@@ -968,28 +971,48 @@ function renderLabWho(){
   el.value = cur === me && me ? 'me' : cur;
   if (el.value === '' ) el.value = '*';
 }
-// confirmed checks not yet printed, oldest check first, cut into sheets of 12: nothing mixed up, nothing skipped
-let batches = [];
+// confirmed checks not yet printed, oldest check first, cut into sheets of 12: nothing mixed up, nothing skipped.
+// printed batches stay in the list with their date; they come from the Google Sheet, so every device shows the same
+let batches = [], printedBatches = [], showAllPrinted = false;
+const byCheck = (a, b) => String(a.testedAt).localeCompare(String(b.testedAt)) || keyOf(a).localeCompare(keyOf(b));
 function renderBatches(){
   const d = labelDims(), per = d.c.cols * d.c.rows, who = labWhoValue();
-  const ready = Object.values(items).filter(it => confirmed(it) && !printed[keyOf(it)] && (who === '*' || doneBy(it) === who))
-    .sort((a, b) => String(a.testedAt).localeCompare(String(b.testedAt)) || keyOf(a).localeCompare(keyOf(b)));
+  const mine = it => who === '*' || doneBy(it) === who;
+  const ready = Object.values(items).filter(it => confirmed(it) && !it.printedAt && mine(it)).sort(byCheck);
   batches = []; for (let i = 0; i < ready.length; i += per) batches.push(ready.slice(i, i + per));
-  document.getElementById('batchInfo').textContent = ready.length
-    ? `${fmt(ready.length)} checked sticker${ready.length === 1 ? '' : 's'} not printed yet, in order of checking, ${per} per sheet`
-    : 'All checked tablets are printed.';
-  document.getElementById('batchList').innerHTML = batches.length ? `<div class="rows">${batches.map((b, i) => { const full = b.length === per;
-    return `<div class="r"><div class="m" style="cursor:default"><b>Batch ${i + 1}: ${fmt(b.length)} of ${per}${full ? '' : ` <span class="badge Incomplete">waiting for ${per - b.length} more</span>`}</b>
-      <span style="white-space:normal">Checked ${esc(b[0].testedAt)} to ${esc(b[b.length - 1].testedAt)}: ${esc(b.map(it => it.propertyNo || it.serialNo).join(', '))}</span></div>
-      <button class="btn ${full ? 'primary' : ''}" onclick="printBatch(${i})">${icon('print')}${full ? 'Print' : 'Print now'}</button></div>`; }).join('')}</div>`
-    : '<div class="empty small">Nothing waiting. Checked tablets appear here until their sticker is printed.</div>';
+  const groups = {};
+  Object.values(items).filter(it => it.printedAt && mine(it)).forEach(it => { const g = it.printedAt + '|' + (it.printedBy || ''); (groups[g] = groups[g] || []).push(it); });
+  printedBatches = Object.keys(groups).sort().map(g => groups[g].sort(byCheck));   // oldest print = Batch 1
+  const nPrinted = printedBatches.reduce((n, b) => n + b.length, 0), P = printedBatches.length;
+  document.getElementById('batchInfo').textContent = (ready.length
+    ? `${fmt(ready.length)} to print in ${batches.length} batch${batches.length === 1 ? '' : 'es'}, oldest check first, ${per} per sheet. `
+    : 'Nothing waiting to print. ') + (P ? `${fmt(nPrinted)} printed in ${P} batch${P === 1 ? '' : 'es'}.` : '');
+  const head = t => `<div class="small" style="padding:9px 16px;font-weight:650;color:var(--muted);background:#f5f8fb;border-bottom:1px solid var(--border)">${t}</div>`;
+  const list = b => esc(b.map(it => it.propertyNo || it.serialNo).join(', '));
+  let html = head('To print');
+  html += batches.length ? batches.map((b, i) => { const full = b.length === per;
+    return `<div class="r"><div class="m" style="cursor:default"><b>Batch ${P + i + 1}: ${fmt(b.length)} of ${per}${full ? '' : ` <span class="badge Incomplete">waiting for ${per - b.length} more</span>`}</b>
+      <span style="white-space:normal">Checked ${esc(b[0].testedAt)} to ${esc(b[b.length - 1].testedAt)}: ${list(b)}</span></div>
+      <button class="btn ${full ? 'primary' : ''}" onclick="printBatch(${i})">${icon('print')}${full ? 'Print' : 'Print now'}</button></div>`; }).join('')
+    : '<div class="empty small" style="padding:20px">Nothing waiting. Checked tablets appear here until their sticker is printed.</div>';
+  if (P) {
+    const order = printedBatches.map((b, j) => j).reverse(), shown = showAllPrinted ? order : order.slice(0, 5);
+    html += head('Printed');
+    html += shown.map(j => { const b = printedBatches[j];
+      return `<div class="r"><div class="m" style="cursor:default"><b>Batch ${j + 1}: ${fmt(b.length)} sticker${b.length === 1 ? '' : 's'} <span class="badge Serviceable">${icon('check', 'width:13px;height:13px')}Printed ${esc(printedOn(b[0]))}</span></b>
+        <span style="white-space:normal">${b[0].printedBy ? 'By ' + esc(b[0].printedBy) + '. ' : ''}Checked ${esc(b[0].testedAt || '—')} to ${esc(b[b.length - 1].testedAt || '—')}: ${list(b)}</span></div>
+        <button class="btn sm" onclick="reprintBatch(${j})">${icon('print')}Reprint</button></div>`; }).join('');
+    if (P > 5) html += `<div style="text-align:center;padding:10px"><button class="btn sm" onclick="showAllPrinted=!showAllPrinted;renderBatches()">${showAllPrinted ? 'Show latest 5 only' : `Show all ${P} printed batches`}</button></div>`;
+  }
+  document.getElementById('batchList').innerHTML = `<div class="rows">${html}</div>`;
 }
+function batchDims(){ const d = labelDims(); d.c = Object.assign({}, d.c, {skip: 0, copies: 1}); return d; }
 function printBatch(i){
   const b = batches[i]; if (!b) return;
-  if (i > 0 && !confirm('Batch ' + (i + 1) + ' is not the oldest. Print it anyway?')) return;
-  const d = labelDims(); d.c = Object.assign({}, d.c, {skip: 0, copies: 1});
-  printLabels(b, d);
+  if (i > 0 && !confirm('Batch ' + (printedBatches.length + i + 1) + ' is not the oldest. Print it anyway?')) return;
+  printLabels(b, batchDims());
 }
+function reprintBatch(j){ const b = printedBatches[j]; if (b) printLabels(b, batchDims()); }
 function toPrint(){ const set = labelSet(); return labSel.size ? sortItems(Object.values(items).filter(it => labSel.has(keyOf(it)))) : set; }
 function selectShown(){ labelSet().forEach(it => labSel.add(keyOf(it))); renderLabels(); }
 function toggleSel(k){ labSel.has(k) ? labSel.delete(k) : labSel.add(k); renderLabels(); }
@@ -1009,9 +1032,9 @@ function renderLabels(){
   document.getElementById('pMargin').value = c.margin; document.getElementById('pGap').value = c.gap; document.getElementById('pCopies').value = c.copies;
   document.getElementById('pSkip').value = c.skip; document.getElementById('pCut').checked = c.cut;
   document.getElementById('presets').innerHTML = PRESETS.map(([pc, pr]) => `<button class="chip ${pc === c.cols && pr === c.rows ? 'on' : ''}" onclick="setPreset(${pc},${pr})">${pc} × ${pr} <small>${pc * pr}</small></button>`).join('');
-  const set = labelSet(), nP = set.filter(it => printed[keyOf(it)]).length, list = toPrint();
+  const set = labelSet(), nP = set.filter(it => it.printedAt).length, list = toPrint();
   const total = list.length * c.copies, pages = total ? Math.ceil((total + (c.skip % per)) / per) : 0;
-  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list, ${fmt(nP)} printed on this device`;
+  document.getElementById('labInfo').textContent = `${fmt(set.length)} sticker${set.length === 1 ? '' : 's'} in this list, ${fmt(nP)} printed`;
   document.getElementById('selInfo').textContent = labSel.size ? `${fmt(labSel.size)} selected — only these will print` : 'Nothing selected — all in the list will print';
   document.getElementById('pageInfo').textContent = `Each sticker ${d.w.toFixed(1)} × ${d.h.toFixed(1)} mm, ${per} per page`;
   document.getElementById('sheetInfo').textContent = total ? `${fmt(total)} sticker${total === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}` : 'Nothing to print';
@@ -1021,7 +1044,7 @@ function renderLabels(){
   document.getElementById('sheetMini').innerHTML = `<div class="sheetmini" style="width:${d.pw * sc}px;height:${d.ph * sc}px;padding:${c.margin * sc}px;gap:${c.gap * sc}px;grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.rows},1fr)">${
     Array.from({length: per}, (_, i) => `<i class="${i < c.skip % per ? 's' : i < c.skip % per + first ? '' : 'e'}"></i>`).join('')}</div>`;
   const prev = document.getElementById('labPrev');
-  prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printed[k], on = labSel.has(k);
+  prev.innerHTML = set.slice(0, labLimit).map(it => { const k = keyOf(it), pd = printedOn(it), on = labSel.has(k);
     return `<div class="lw ${on ? 'sel' : ''}"><div onclick="toggleSel(${jsArg(k)})">${labelHtml(it, d)}</div><span class="${pd ? 'p' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onclick="toggleSel(${jsArg(k)})">${pd ? '✓ Printed ' + esc(pd) : 'Not printed yet'}, <a href="#" onclick="openQuickPrint(${jsArg(k)});return false">Print this</a></span></div>`; }).join('')
     || '<span class="muted">No stickers match. Test tablets first or change the filter.</span>';
   document.getElementById('labMore').innerHTML = set.length > labLimit ? `<button class="btn" style="margin-top:14px" onclick="labLimit+=120;renderLabels()">Show more (${fmt(set.length - labLimit)} remaining)</button>` : '';
@@ -1037,7 +1060,7 @@ function openQuickPrint(k, justDone){
       <div style="flex:1;min-width:180px">
         <p class="muted small" style="margin:0 0 10px">Put one cut sticker in the printer. Size of the cut sticker:</p>
         <div class="form two">${num('pcW', p.w, 'Width (mm)')}${num('pcH', p.h, 'Height (mm)')}</div>
-        ${printed[k] ? `<p class="muted small" style="margin:10px 0 0">Already printed ${esc(printed[k])}</p>` : ''}
+        ${it.printedAt ? `<p class="muted small" style="margin:10px 0 0">Already printed ${esc(printedOn(it))}${it.printedBy ? ' by ' + esc(it.printedBy) : ''}. Printing again keeps it in its batch.</p>` : ''}
       </div></div></div>
     <div class="df"><button class="btn" onclick="closeDlg()">Later</button><button class="btn primary" onclick="closeDlg();printLabels([items[${jsArg(k)}]],pieceDims())">${icon('print')}Print sticker</button></div>`);
 }
@@ -1103,7 +1126,12 @@ function askPrinted(){
 }
 function confirmPrinted(yes){
   const p = pendingPrint; pendingPrint = null; LS.set('ti_pendingPrint', null); closeDlg();
-  if (yes && p) { const now = nowHuman(); p.keys.forEach(k => { printed[k] = now; }); LS.set('ti_printed', printed); toast('Marked as printed', 'ok'); }
+  if (yes && p) {
+    const stamp = nowHuman() + ':' + pad(new Date().getSeconds());   // one stamp per print = one batch
+    let n = 0;
+    p.keys.forEach(k => { const it = items[k]; if (it && !it.printedAt) { it.printedAt = stamp; it.printedBy = settings.name || ''; touch(it); n++; } });
+    toast(n ? 'Marked as printed. Saved to the Google Sheet.' : 'Reprinted', 'ok');
+  }
   else toast('Not marked as printed. You can print it again.');
   refresh();
 }
@@ -1537,6 +1565,11 @@ window.addEventListener('popstate', () => {
 
 /* ---------------- start ---------------- */
 readSetupHash(); readLoginHash();
+if (settings.printV !== 3) {
+  Object.keys(legacyPrinted).forEach(k => { const it = items[k];
+    if (it && !it.printedAt && confirmed(it)) { it.printedAt = String(legacyPrinted[k]).slice(0, 16) + ':00'; it.printedBy = settings.name || 'this device'; it._dirty = true; it._import = false; it.updatedAt = nowIso(); } });
+  persist(); LS.set('ti_printed', {}); settings.printV = 3; LS.set('ti_settings', settings);
+}
 go('home'); updateSyncBtn(); updateWho();
 if (pendingLogin) askLoginName(); else if (!settings.pin) askName(); else { sync(true); askPrinted(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
