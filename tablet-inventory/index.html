@@ -207,6 +207,13 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .tq .m svg{width:140px;height:140px;display:block;margin:0 auto 8px}
 .tq .m b{display:block;font-size:.95rem;line-height:1.25}
 .tq .m span{display:block;color:var(--muted);font-size:.8rem;margin-bottom:8px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.flow div{display:flex;gap:10px;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:10px 12px;font-size:0.867rem;color:var(--muted);min-width:0}
+.flow div b{display:block;color:var(--text);font-size:0.9rem}
+.flow i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--neutral-weak);color:var(--muted)}
+.flow .on{border-color:#bcd2fb;background:var(--primary-weak)}.flow .on i{background:var(--g-primary);color:#fff}
+.flow .ok{border-color:#b8e6d2;background:var(--ok-weak)}.flow .ok i{background:var(--g-ok);color:#fff}
+@media (max-width:599px){.flow{grid-template-columns:1fr;gap:6px}.flow div{padding:8px 12px}}
 .qrwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .qrbox{width:132px;height:132px;flex:none;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff}
 .qrbox svg{width:100%;height:100%;display:block}
@@ -489,7 +496,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.24.0';
+const APP_VERSION = '2.25.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -648,7 +655,7 @@ function renderHome(){
 }
 
 /* ---------------- tablets list ---------------- */
-let listFilter = 'all', listLimit = 200, lastListKeys = [], navKeys = [], listWho = null;
+let listFilter = 'all', listLimit = 200, lastListKeys = [], listWho = null;
 // tablets one person did, opened from the dashboard
 const WHO_KIND = {c: ['Counted by', (it, n) => it.counted === 'Yes' && it.countedBy === n],
   t: ['Checked by', (it, n) => confirmed(it) && it.testedBy === n],
@@ -701,12 +708,32 @@ function setCounted(it, yes){
 function toggleCounted(k){ const it = items[k]; if (!it) return; setCounted(it, it.counted !== 'Yes'); refresh(); }
 
 /* ---------------- detail ---------------- */
-function openDetail(k, fromList){
-  if (fromList && lastListKeys.includes(k)) navKeys = lastListKeys.slice();
-  else if (!navKeys.includes(k)) navKeys = sortItems(Object.values(items)).map(keyOf);
+// one tablet at a time: type the last 4 of the serial, check it, confirm, save the QR as its wallpaper, then the next tablet
+const cannotScan = it => it.t_camR === 'Fail' || it.t_wifi === 'Fail';   // the tablet cannot scan or download the QR
+const flowDone = it => confirmed(it) && !!(it.lockQr || cannotScan(it));
+const flowStarted = it => TEST_KEYS.some(x => it[x]) || !!it.testedAt;
+let flowKey = LS.get('ti_flow', null);
+function setFlow(k){ flowKey = k; LS.set('ti_flow', k); }
+function flowLeft(it){
+  const out = [];
+  if (!DONE(statusOf(it))) out.push('finish the functionality check');
+  if (!confirmed(it)) out.push('confirm the check is done');
+  if (!it.lockQr && !cannotScan(it)) out.push('scan the QR on the tablet and set it as the wallpaper');
+  return out;
+}
+function openDetail(k){
+  const cur = flowKey && items[flowKey];
+  if (can('test') && cur && flowKey !== k && flowStarted(cur) && !flowDone(cur)) {
+    const left = flowLeft(cur);
+    dlg(`<div class="dh"><h2>Finish ${esc(cur.propertyNo || cur.serialNo)} first</h2></div><div class="db">
+      <p style="margin:0 0 8px">This tablet is not done yet. Still to do:</p><ul style="margin:0;padding-left:20px">${left.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted small" style="margin:12px 0 0">To stop this tablet without finishing, open it and tap Reset.</p></div>
+      <div class="df">${seeAll() ? `<button class="btn" onclick="setFlow(null);closeDlg();openDetail(${jsArg(k)})">Open the other one (Admin)</button>` : ''}<button class="btn primary" onclick="closeDlg();openDetail(${jsArg(flowKey)})">Go back to ${esc(cur.propertyNo || cur.serialNo)}</button></div>`);
+    return;
+  }
   detailKey = k; go('detail'); renderDetail();
 }
-function navTo(step){ const i = navKeys.indexOf(detailKey), k = navKeys[i + step]; if (k && items[k]) { detailKey = k; renderDetail(); window.scrollTo(0, 0); } }
+function nextTablet(){ closeDlg(); renderDetail(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector('#v-detail .qf input'); if (i) i.focus(); }, 150); }
 
 /* ---------------- quick find ---------------- */
 function quickMatches(q){
@@ -741,12 +768,13 @@ function renderDetail(){
   el.innerHTML = `
     <div class="detail-bar">
       <button class="btn" onclick="go('list')">${icon('back')}Tablets</button>
-      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Next tablet: last 4 of serial" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
-      ${navKeys.indexOf(detailKey) > 0 ? `<button class="btn" onclick="navTo(-1)" title="Previous tablet">${icon('back')}</button>` : ''}
-      ${navKeys.indexOf(detailKey) >= 0 && navKeys.indexOf(detailKey) < navKeys.length - 1 ? `<button class="btn primary" onclick="navTo(1)">Next <span class="small" style="opacity:.8">${esc(String((items[navKeys[navKeys.indexOf(detailKey) + 1]] || {}).serialNo || '').slice(-4))}</span><svg class="i" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>` : ''}
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${flowDone(it) ? 'Done. Next tablet: type the last 4 of its serial' : 'Another tablet: last 4 of serial'}" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
     </div>
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
     <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${DONE(s) ? (confirmed(it) ? `${esc(hero[2])}. Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : `${esc(hero[2])}. <b style="display:inline;font-size:inherit;color:var(--warn)">Not yet confirmed</b>`) : hero[2]}</span></div></div>
+    ${can('test') ? (() => { const st = [DONE(s), confirmed(it), !!it.lockQr || cannotScan(it)], on = st.indexOf(false);
+      const lab = [['Functionality check', 'Pass, Fail or N/A on every item'], ['Confirm', 'Check is done'], ['QR wallpaper', it.lockQr ? 'Saved ' + it.lockQr : cannotScan(it) ? 'Skipped: camera or Wi-Fi failed' : 'Scan the QR, set as wallpaper']];
+      return `<div class="flow">${lab.map((l, i) => `<div class="${st[i] ? 'ok' : i === on ? 'on' : ''}"><i>${st[i] ? '✓' : i + 1}</i><span><b>${l[0]}</b>${esc(l[1])}</span></div>`).join('')}</div>`; })() : ''}
     <div class="grid2">
       <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<div class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="askResetCheck()"${TEST_KEYS.some(x => it[x]) ? '' : ' disabled'}>Reset</button><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>` : ''}</div>
         ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can count and print.</div></div>`}
@@ -773,7 +801,8 @@ function renderDetail(){
         <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet, ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
           <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
-              ${can('test') ? `<button class="btn primary" onclick="openSendQr()">${icon('phone')}Save QR to tablet</button>` : ''}
+              ${can('test') ? (cannotScan(it) ? '<span class="muted small">No QR wallpaper needed: the rear camera or Wi-Fi failed.</span>'
+                : `<button class="btn primary" onclick="openSendQr()"${confirmed(it) ? '' : ' disabled'}>${icon('phone')}${it.lockQr ? 'Save QR again' : 'Save QR to tablet'}</button>${confirmed(it) ? '' : '<span class="muted small">Available after the check is confirmed.</span>'}`) : ''}
               <button class="btn" onclick="openQuickPrint(${jsArg(k)})">${icon('print')}Print sticker</button>
               ${it.printedAt ? `<span class="muted small">Sticker printed ${esc(printedOn(it))}${it.printedBy ? ' by ' + esc(it.printedBy) : ''}</span>` : ''}
             </div></div></div>
@@ -789,6 +818,7 @@ function afterTestChange(it, prev){
   it.status = computeStatus(it);
   it.testedBy = ''; it.testedAt = '';
   if (it.printedAt) { it.printedAt = ''; it.printedBy = ''; }   // the printed sticker no longer matches: print it again
+  setFlow(keyOf(it));
   if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
   touch(it); renderDetail();
   if (DONE(it.status) && (!DONE(prev) || was)) setTimeout(() => askConfirmCheck(keyOf(it)), 250);   // all results in, or a confirmed check was changed: ask to confirm
@@ -807,11 +837,12 @@ function askConfirmCheck(k){
 }
 function confirmCheck(k){
   const it = items[k]; if (!it || !DONE(statusOf(it))) return;
-  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); touch(it); closeDlg();
-  const i = navKeys.indexOf(k), next = i >= 0 && i < navKeys.length - 1 ? navKeys[i + 1] : null;
+  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); touch(it); closeDlg(); setFlow(k);
+  const qr = !it.lockQr && !cannotScan(it);
   dlg(`<div class="dh"><h2>Functionality check done</h2></div><div class="db"><div class="status-hero ${statusOf(it)}" style="margin:0"><div class="ic">${icon(statusOf(it) === 'Serviceable' ? 'check' : 'x')}</div>
-      <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Confirmed by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}. Saved to the Google Sheet.</span></div></div></div>
-    <div class="df"><button class="btn" onclick="closeDlg();renderDetail()">Stay here</button>${next ? `<button class="btn primary" onclick="closeDlg();navTo(1)">Next tablet</button>` : ''}</div>`);
+      <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Confirmed by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}. Saved to the Google Sheet.</span></div></div>
+      <p style="margin:14px 0 0">${qr ? '<b>Next step:</b> scan the QR with this tablet and set it as the wallpaper.' : 'This tablet is done. Type the last 4 of the next tablet’s serial.'}</p></div>
+    <div class="df">${qr ? `<button class="btn primary" onclick="closeDlg();renderDetail();openSendQr()">${icon('phone')}Save QR to tablet</button>` : `<button class="btn primary" onclick="nextTablet()">Next tablet</button>`}</div>`);
   renderDetail();
 }
 // clear every result of this tablet (for taps made by mistake or while practising)
@@ -825,7 +856,7 @@ function resetCheck(){
   const it = items[detailKey]; if (!it) return;
   TEST_KEYS.forEach(x => { it[x] = ''; });
   it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = ''; it.printedAt = ''; it.printedBy = '';
-  touch(it); closeDlg(); renderDetail(); toast('Functionality check reset');
+  touch(it); if (flowKey === keyOf(it)) setFlow(null); closeDlg(); renderDetail(); toast('Functionality check reset');
 }
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
 function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
@@ -841,23 +872,28 @@ function openSendQr(){
   const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
   const s = statusOf(it);
   dlg(`<div class="dh"><div><h2>Save QR to tablet</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db sendqr">
-    ${s === 'Not Tested' || s === 'Incomplete' ? `<div class="alert warn">${icon('alert')}<div class="grow">Finish the test first so the saved image shows the correct status.</div></div>` : ''}
+    ${!confirmed(it) ? `<div class="alert warn">${icon('alert')}<div class="grow">Confirm the functionality check first so the saved image shows the final status.</div></div>` : ''}
     <div class="sq-grid">
       <figure class="sq-code">${qrSvg(tagUrl(it))}<figcaption>Scan with this tablet’s camera</figcaption></figure>
       <ol class="steps">
         <li><b>Scan and open the link</b><span>Use the Camera app on this tablet. Wi-Fi is needed.</span></li>
         <li><b>The Tablet ID image downloads</b><span>It is saved in Downloads and Gallery.</span></li>
-        <li><b>Set it as the lock screen</b><span>Settings › Wallpaper › choose the image. Optional.</span></li>
+        <li><b>Set it as the wallpaper</b><span>Gallery › open the image › ⋮ › Set as wallpaper › Lock and Home screens.</span></li>
       </ol>
     </div>
-    <p class="muted small" style="margin:16px 0 0">Confirming also marks Rear camera and Wi-Fi as Pass.</p></div>
-    <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn success" onclick="confirmLockQr()">${icon('check')}Saved on tablet</button></div>`);
+    <p class="muted small" style="margin:16px 0 0">Tap the green button only when the wallpaper is set on this tablet.</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Not yet</button><button class="btn success" onclick="confirmLockQr()"${confirmed(it) ? '' : ' disabled'}>${icon('check')}Wallpaper is set</button></div>`);
 }
 function confirmLockQr(){
-  const it = items[detailKey]; if (!it) return;
-  const prev = computeStatus(it);
-  it.lockQr = nowHuman(); it.t_camR = 'Pass'; it.t_wifi = 'Pass';
-  closeDlg(); afterTestChange(it, prev); toast('QR saved on tablet', 'ok');
+  const it = items[detailKey]; if (!it || !confirmed(it)) return;
+  it.lockQr = nowHuman();
+  // scanning and downloading proved the rear camera and Wi-Fi work; only a changed result needs a new confirmation
+  if (it.t_camR !== 'Pass' || it.t_wifi !== 'Pass') { const prev = computeStatus(it); it.t_camR = 'Pass'; it.t_wifi = 'Pass'; closeDlg(); afterTestChange(it, prev); return; }
+  touch(it); setFlow(null); closeDlg(); renderDetail();
+  dlg(`<div class="dh"><h2>Tablet done</h2></div><div class="db"><div class="status-hero ${statusOf(it)}" style="margin:0"><div class="ic">${icon('check')}</div>
+      <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Checked, confirmed and QR wallpaper set. Its sticker is now in the print batches.</span></div></div>
+      <p style="margin:14px 0 0">Put this tablet away, then type the last 4 of the next tablet’s serial.</p></div>
+    <div class="df"><button class="btn primary" onclick="nextTablet()">Next tablet</button></div>`);
 }
 
 /* ---------------- add tablet ---------------- */
@@ -1238,7 +1274,7 @@ function parseDelimited(text){
     else if (ch === '"') q = true;
     else if (ch === delim) { row.push(f); f = ''; }
     else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
-    else if (ch !== '\r' && ch !== '﻿') f += ch;
+    else if (ch !== '\r' && ch !== '\uFEFF') f += ch;
   }
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
@@ -1281,7 +1317,7 @@ function exportCsv(){
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [FIELDS.map(f => q(f[1])).join(',')];
   sortItems(Object.values(items)).forEach(it => lines.push(FIELDS.map(f => q(f[0] === 'status' ? statusOf(it) : it[f[0]])).join(',')));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Tablet_Inventory_' + nowHuman().slice(0, 10) + '.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
