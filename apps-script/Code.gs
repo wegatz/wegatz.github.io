@@ -1,5 +1,5 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.26.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.27.0
  *
  * Role-based access:
  *   Users tab:  Name | PIN | Role | Active | Login Token
@@ -255,6 +255,15 @@ function computeStatus_(r) {
   return 'Incomplete';
 }
 
+// a tablet is physically counted only when its functionality check is confirmed, whatever an older app sends
+function syncCounted_(r) {
+  if (r.testedAt && (r.status === 'Serviceable' || r.status === 'Unserviceable')) {
+    if (r.counted !== 'Yes') { r.counted = 'Yes'; r.countedBy = r.testedBy || ''; r.countedAt = r.testedAt; }
+    return;
+  }
+  delete r.counted; delete r.countedBy; delete r.countedAt;
+}
+
 function applyUpdates_(data, updates, user, since) {
   const allowed = allowedFields_(user.role), now = nowIso_();
   const changed = {}, touched = [], skipped = [], log = [];
@@ -293,6 +302,8 @@ function applyUpdates_(data, updates, user, since) {
       const st = computeStatus_(row);
       if (st === 'Not Tested') delete row.status; else row.status = st;
     }
+    // only when this change is about the check or the count: rows recorded earlier stay as they are
+    if (diffs.some(function (f) { return f === 'counted' || f === 'testedAt' || TEST_KEYS.indexOf(f) >= 0; })) syncCounted_(row);
     row.updatedBy = user.name; row.updatedAt = now;
     changed[i] = true;
     log.push([nowHuman_(), user.name + ' (' + user.role + ')', k, fresh ? 'add' : 'update',
