@@ -207,6 +207,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .tq .m svg{width:140px;height:140px;display:block;margin:0 auto 8px}
 .tq .m b{display:block;font-size:.95rem;line-height:1.25}
 .tq .m span{display:block;color:var(--muted);font-size:.8rem;margin-bottom:8px}
+.act{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-top:8px;cursor:pointer}.act b{display:block}.act span{color:var(--muted);font-size:0.867rem}
 .startbtn{width:100%;display:flex;justify-content:center;gap:16px;padding:20px;margin-bottom:16px;text-align:left}
 .startbtn .i{width:34px;height:34px;flex:none}.startbtn b{display:block;font-size:1.267rem;line-height:1.25}.startbtn small{font-weight:500;font-size:0.9rem;opacity:.9}
 .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
@@ -356,7 +357,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
           <div class="prog"><div class="t"><span>Physical count</span><b id="pCount"></b></div><div class="bar blue"><i id="bCount"></i></div></div>
           <div class="prog"><div class="t"><span>Functionality checked (confirmed)</span><b id="pTest"></b></div><div class="bar"><i id="bTest"></i></div></div>
         </div></div>
-      <div class="card" id="staffCard"><div class="card-h"><div><h2 id="staffTitle">By personnel</h2><p>Checks count once confirmed. Tap a number to see the tablets.</p></div></div>
+      <div class="card" id="staffCard"><div class="card-h"><div><h2 id="staffTitle">By personnel</h2><p>A tablet is counted once its check is confirmed. Tap a number to see the tablets.</p></div></div>
         <div id="staffTable"></div></div>
       <div class="card" id="boxCard"><div class="card-h"><div><h2>By box</h2><p>Tap a box to see its tablets</p></div></div>
         <div id="boxTable"></div></div>
@@ -494,7 +495,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.26.0';
+const APP_VERSION = '2.27.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -599,7 +600,7 @@ function counts(){
   const all = Object.values(items);
   const c = {total: all.length, counted:0, Serviceable:0, Unserviceable:0, Incomplete:0, notTested:0, unconf:0, notInList:0, pending:0, lock:0};
   all.forEach(it => {
-    if (it.counted === 'Yes') c.counted++;
+    if (isCounted(it)) c.counted++;
     const s = statusOf(it);
     if (DONE(s) && !confirmed(it)) c.unconf++;   // results in, check not confirmed yet
     else if (s === 'Serviceable') c.Serviceable++; else if (s === 'Unserviceable') c.Unserviceable++; else if (s === 'Incomplete') c.Incomplete++; else c.notTested++;
@@ -615,6 +616,8 @@ function renderHome(){
   let a = '';
   if (!settings.pin) a = `<div class="alert warn">${icon('alert')}<div class="grow"><b>Not connected.</b> Sign in with your PIN to sync with the Google Sheet.</div><button class="btn sm" onclick="askName()">Sign in</button></div>`;
   else if (!c.total) a = `<div class="alert warn">${icon('alert')}<div class="grow">No tablets on this device yet.</div><button class="btn sm" onclick="refreshList()">Download list</button></div>`;
+  const act = actionList().length;
+  if (act) a += `<div class="alert warn">${icon('alert')}<div class="grow"><b>${fmt(act)} tablet${act === 1 ? ' needs' : 's need'} action</b> to be complete.</div><button class="btn sm" onclick="showActions()">Show</button></div>`;
   document.getElementById('homeAlert').innerHTML = a;
   const tested = c.Serviceable + c.Unserviceable;
   const K = (l, v, s, ic, bg, f) => `<button class="kpi" style="background:${bg}" onclick="listFilter='${f}';go('list')"><div class="l"><span class="ico">${icon(ic)}</span>${l}</div><div class="v">${fmt(v)}</div><div class="s">${s}</div></button>`;
@@ -629,12 +632,12 @@ function renderHome(){
   P('Count', c.counted, c.total); P('Test', tested, c.total);
   const boxes = {};
   Object.values(items).forEach(it => { if (!it.boxNo) return; const o = boxes[it.boxNo] = boxes[it.boxNo] || {t:0, c:0, w:0, d:0};
-    o.t++; if (it.counted === 'Yes') o.c++; const s = statusOf(it); if (s === 'Serviceable') o.w++; if (s === 'Unserviceable') o.d++; });
+    o.t++; if (isCounted(it)) o.c++; const s = statusOf(it); if (s === 'Serviceable') o.w++; if (s === 'Unserviceable') o.d++; });
   const keys = Object.keys(boxes).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
   document.getElementById('homeGrid').classList.toggle('one', !keys.length);
   const staff = {}, S = n => staff[n] = staff[n] || {c:0, t:0, w:0, d:0};
   Object.values(items).forEach(it => {
-    if (it.counted === 'Yes' && it.countedBy) S(it.countedBy).c++;
+    if (isCounted(it) && it.countedBy) S(it.countedBy).c++;
     if (confirmed(it) && it.testedBy) { const o = S(it.testedBy); o.t++; if (statusOf(it) === 'Serviceable') o.w++; else o.d++; }
   });
   let people = Object.keys(staff).sort((a, b) => staff[b].t - staff[a].t || staff[b].c - staff[a].c || a.localeCompare(b));
@@ -645,7 +648,7 @@ function renderHome(){
     <tr><th>Name</th><th class="num">Counted</th><th class="num">Checked</th><th class="num">Serviceable</th><th class="num">Unserviceable</th></tr>
     ${people.map(n => { const o = staff[n];
       return `<tr${n === settings.name ? ' style="background:var(--primary-weak)"' : ''}><td><b>${esc(n)}</b>${n === settings.name && seeAll() ? ' <span class="muted small">(you)</span>' : ''}</td>${cell(n, 'c', o.c)}${cell(n, 't', o.t, 'font-weight:700')}${cell(n, 'w', o.w, 'color:var(--ok)')}${cell(n, 'd', o.d, 'color:var(--bad)')}</tr>`; }).join('')}</table></div>`
-    : `<div class="empty small">Counts per person appear here once tablets are counted or checked.</div>`;
+    : `<div class="empty small">Counts per person appear here once checks are confirmed.</div>`;
   document.getElementById('boxTable').innerHTML = keys.length ? `<div style="max-height:320px;overflow:auto"><table class="t">
     <tr><th>Box</th><th class="num">Tablets</th><th class="num">Serviceable</th><th class="num">Unserviceable</th><th class="num">Done</th></tr>
     ${keys.map(b => { const o = boxes[b], p = pct(o.w + o.d, o.t);
@@ -656,7 +659,7 @@ function renderHome(){
 /* ---------------- tablets list ---------------- */
 let listFilter = 'all', listLimit = 200, lastListKeys = [], listWho = null;
 // tablets one person did, opened from the dashboard
-const WHO_KIND = {c: ['Counted by', (it, n) => it.counted === 'Yes' && it.countedBy === n],
+const WHO_KIND = {c: ['Counted by', (it, n) => isCounted(it) && it.countedBy === n],
   t: ['Checked by', (it, n) => confirmed(it) && it.testedBy === n],
   w: ['Serviceable, checked by', (it, n) => confirmed(it) && it.testedBy === n && statusOf(it) === 'Serviceable'],
   d: ['Unserviceable, checked by', (it, n) => confirmed(it) && it.testedBy === n && statusOf(it) === 'Unserviceable']};
@@ -665,7 +668,8 @@ function showWho(n, kind){
   listWho = {n, kind}; listFilter = 'all'; listLimit = 200; document.getElementById('q').value = ''; go('list');
 }
 const FILTERS = [
-  ['all','All', () => true], ['notcounted','Not counted', it => it.counted !== 'Yes'], ['counted','Counted', it => it.counted === 'Yes'],
+  ['all','All', () => true], ['notcounted','Not counted', it => !isCounted(it)], ['counted','Counted', it => isCounted(it)],
+  ['action','Needs action', it => mine(it) && !!needsAction(it)],
   ['untested','To be tested', it => ['Not Tested','Incomplete'].includes(statusOf(it))],
   ['Serviceable','Serviceable', it => statusOf(it) === 'Serviceable'], ['Unserviceable','Unserviceable', it => statusOf(it) === 'Unserviceable'],
   ['unconf','Not confirmed', it => DONE(statusOf(it)) && !confirmed(it)],
@@ -688,7 +692,7 @@ function renderList(){
   if (!arr.length) { el.innerHTML = `<div class="empty"><b>No tablets found</b>Try another search or filter.</div>`; document.getElementById('more').innerHTML = ''; return; }
   el.innerHTML = arr.slice(0, listLimit).map(it => { const k = keyOf(it);
     return `<div class="r">
-      <button class="chk ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})" title="Mark as counted">${icon('check')}</button>
+      <span class="chk ${isCounted(it) ? 'on' : ''}" style="cursor:default" title="${isCounted(it) ? 'Counted' : 'Not counted yet'}">${icon('check')}</span>
       <div class="m" onclick="openDetail(${jsArg(k)},true)"><b>${esc(it.propertyNo || it.serialNo || '—')}</b>
         <span>Asset ${esc(it.assetTag || '—')}&emsp;S/N ${esc(it.serialNo || '—')}${it.boxNo ? '&emsp;Box ' + esc(it.boxNo) : ''}</span></div>
       <div class="b">${it.inMaster === 'No' ? '<span class="badge new">Not in list</span>' : ''}${it.lockQr ? `<span class="badge qr" title="QR saved on the tablet">${icon('phone','width:13px;height:13px')}QR</span>` : ''}${statusBadge(statusOf(it))}${it._dirty ? '<span class="dirty" title="Not synced yet"></span>' : ''}</div>
@@ -697,13 +701,43 @@ function renderList(){
     ? `<button class="btn" style="margin-bottom:16px" onclick="listLimit+=300;renderList()">Show more (${fmt(arr.length - listLimit)} remaining)</button>`
     : `<p class="muted small">${fmt(arr.length)} tablet${arr.length === 1 ? '' : 's'}</p>`;
 }
+const isCounted = it => it.counted === 'Yes';
+// what is still missing before a started tablet is complete ('' = nothing, or not started yet)
+function needsAction(it){
+  if (confirmed(it)) return isCounted(it) ? '' : 'Checked, but not counted. Make sure it is here, then count it.';
+  if (DONE(statusOf(it))) return 'Results are in. Confirm the functionality check.';
+  if (isCounted(it) || flowStarted(it)) return 'Finish and confirm the functionality check.';
+  return '';
+}
+// who has to act: whoever checked or counted it; the Admin sees everyone's
+const actor = it => String(it.testedBy || it.countedBy || it.updatedBy || '').trim();
+const mine = it => seeAll() || actor(it) === settings.name;
+const actionList = () => sortItems(Object.values(items).filter(it => needsAction(it) && mine(it)));
+function showActions(){ closeDlg(); listWho = null; listFilter = 'action'; listLimit = 200; document.getElementById('q').value = ''; go('list'); }
+let actionsTold = false;   // the pop-up comes once each time the app is opened; the Dashboard notice stays until all are done
+function tellActions(){
+  if (actionsTold || !settings.pin || current !== 'home' || ['dlg', 'scanModal'].some(id => document.getElementById(id).classList.contains('on'))) return;
+  const list = actionList(); if (!list.length) return;
+  actionsTold = true;
+  dlg(`<div class="dh"><h2>${fmt(list.length)} tablet${list.length === 1 ? ' needs' : 's need'} action</h2><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db">
+    <p style="margin:0 0 12px">Complete ${list.length === 1 ? 'it' : 'them'} so the count and the functionality checks match.</p>
+    ${list.slice(0, 5).map(it => `<div class="act" onclick="closeDlg();openDetail(${jsArg(keyOf(it))})"><b>${esc(it.propertyNo || it.serialNo)}</b><span>${esc(needsAction(it))}${it.boxNo ? ' Box ' + esc(it.boxNo) + '.' : ''}${seeAll() && actor(it) ? ' ' + esc(actor(it)) + '.' : ''}</span></div>`).join('')}
+    ${list.length > 5 ? `<p class="muted small" style="margin:10px 0 0">and ${fmt(list.length - 5)} more</p>` : ''}</div>
+    <div class="df"><button class="btn" onclick="closeDlg()">Later</button><button class="btn primary" onclick="showActions()">Show tablets</button></div>`);
+}
+// checked before but missing from the count: the person has the tablet in hand and counts it
+function countChecked(k){
+  const it = items[k]; if (!it || !confirmed(it)) return;
+  it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); touch(it);
+  if (current === 'detail') renderDetail();
+  recorded(it, 'Counted by ' + (it.countedBy || '—') + ', ' + it.countedAt);
+}
+// from now on a tablet is counted together with its confirmed check, and uncounted when that check is reset or changed
 function setCounted(it, yes){
   it.counted = yes ? 'Yes' : '';
-  it.countedBy = yes ? (settings.name || '') : '';
-  it.countedAt = yes ? nowHuman() : '';
-  touch(it);
+  it.countedBy = yes ? it.testedBy : '';
+  it.countedAt = yes ? it.testedAt : '';
 }
-function toggleCounted(k){ const it = items[k]; if (!it) return; setCounted(it, it.counted !== 'Yes'); refresh(); }
 
 /* ---------------- detail ---------------- */
 // one tablet at a time: scan its QR, enter its box, check it, confirm, recorded, then back to scanning
@@ -737,30 +771,39 @@ function openDetail(k){
 // a tablet in hand (scanned or typed): ask its box first, then show its details
 function startTablet(k){
   const it = items[k]; if (!it || unfinishedFirst(k, 'startTablet')) return;
-  const val = (it.counted === 'Yes' && it.boxNo) || settings.currentBox || it.boxNo || '';
+  if (confirmed(it)) { alreadyDone(it); return; }
+  const val = (flowStarted(it) && it.boxNo) || settings.currentBox || it.boxNo || '';
   const boxes = [...new Set(Object.values(items).map(x => x.boxNo).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
   dlg(`<div class="dh"><div><h2>What box is this tablet in?</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo || k)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
     <div class="db">
-      ${confirmed(it) ? `<div class="alert warn">${icon('alert')}<div class="grow"><b>Already recorded: ${statusOf(it).toUpperCase()}.</b> Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}.</div></div>` : ''}
       <label class="f">Box no.<input class="field" id="askBox" list="boxNos" value="${esc(val)}" placeholder="e.g. B-001" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')saveBox(${jsArg(k)})"></label>
       <datalist id="boxNos">${boxes.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
       ${it.boxNo && it.boxNo !== val ? `<p class="muted small" style="margin:8px 0 0">Listed in box ${esc(it.boxNo)} before.</p>` : ''}</div>
     <div class="df"><button class="btn" onclick="saveBox(${jsArg(k)},true)">No box</button><button class="btn primary" onclick="saveBox(${jsArg(k)})">Continue</button></div>`);
   if (!val) setTimeout(() => { const i = document.getElementById('askBox'); if (i) i.focus(); }, 150);
 }
+// scanned again after it is finished: OK goes on to the next tablet, Review opens its details
+function alreadyDone(it){
+  const s = statusOf(it), k = keyOf(it);
+  dlg(`<div class="dh"><h2>Already recorded</h2></div><div class="db"><div class="status-hero ${s}" style="margin:0"><div class="ic">${icon(s === 'Unserviceable' ? 'x' : 'check')}</div>
+      <div><b>${esc(it.propertyNo || it.serialNo)}: ${s.toUpperCase()}</b><span>Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}${it.boxNo ? '. Box ' + esc(it.boxNo) : ''}</span></div></div>${isCounted(it) ? '' : `<p style="margin:14px 0 0"><b>Not counted yet.</b> Count it to complete this tablet.</p>`}</div>
+    <div class="df"><button class="btn" onclick="closeDlg();openDetail(${jsArg(k)})">Review</button>${isCounted(it) ? '<button class="btn primary" onclick="nextTablet()">OK, scan next</button>' : `<button class="btn success" onclick="countChecked(${jsArg(k)})">Count this tablet</button>`}</div>`);
+}
+let boxedKey = null;   // box question answered for this tablet (also when it has no box)
 function saveBox(k, none){
   const it = items[k]; if (!it) { closeDlg(); return; }
   const b = none ? '' : document.getElementById('askBox').value.trim().toUpperCase();
   if (!none && !b) { toast('Enter the box no., or tap No box', 'bad'); return; }
   settings.currentBox = b; LS.set('ti_settings', settings);   // offered again for the next tablet of the same box
   const moved = (it.boxNo || '') !== b; it.boxNo = b;
-  if (it.counted !== 'Yes') setCounted(it, true); else if (moved) touch(it);
+  if (moved) touch(it);
+  boxedKey = k;
   closeDlg(); openDetail(k);
 }
 // back to the start: scan the next tablet
-function nextTablet(){ closeDlg(); go('home'); openScanner(); }
-// a Counter has no tests to do: the box and count are the whole job
-function counterDone(k){ const it = items[k]; if (it) recorded(it, 'Counted by ' + (it.countedBy || '—') + ', ' + (it.countedAt || '')); }
+function nextTablet(){ closeDlg(); lastCodeAt = Date.now(); go('home'); openScanner(); }
+// a Counter has no tests to do: the box is the whole job, a Tester's check counts the tablet
+function counterDone(k){ const it = items[k]; if (it) recorded(it, 'Box saved. It is counted once a Tester confirms the functionality check'); }
 function recorded(it, line){
   const s = statusOf(it), sent = navigator.onLine && settings.pin;
   dlg(`<div class="dh"><h2>Tablet recorded</h2></div><div class="db"><div class="status-hero ${confirmed(it) ? s : 'Serviceable'}" style="margin:0"><div class="ic">${icon(confirmed(it) && s === 'Unserviceable' ? 'x' : 'check')}</div>
@@ -806,19 +849,20 @@ function renderDetail(){
     </div>
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
     <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${DONE(s) ? (confirmed(it) ? `${esc(hero[2])}. Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : `${esc(hero[2])}. <b style="display:inline;font-size:inherit;color:var(--warn)">Not yet confirmed</b>`) : hero[2]}</span></div></div>
-    ${can('test') ? (() => { const st = [it.counted === 'Yes', DONE(s), confirmed(it)], on = st.indexOf(false);
-      const lab = [['Scan and box', it.boxNo ? 'Box ' + it.boxNo : it.counted === 'Yes' ? 'No box' : 'Scan the tablet, enter its box'], ['Functionality check', 'Pass, Fail or N/A on every item'], ['Confirm', 'Check is done']];
+    ${confirmed(it) && !isCounted(it) ? `<div class="alert warn">${icon('alert')}<div class="grow"><b>Needs action.</b> ${esc(needsAction(it))}</div><button class="btn sm success" onclick="countChecked(${jsArg(k)})">Count this tablet</button></div>` : ''}
+    ${can('test') ? (() => { const boxed = !!it.boxNo || boxedKey === k || flowStarted(it), st = [boxed, DONE(s), confirmed(it)], on = st.indexOf(false);
+      const lab = [['Scan and box', it.boxNo ? 'Box ' + it.boxNo : boxed ? 'No box' : 'Scan the tablet, enter its box'], ['Functionality check', 'Pass, Fail or N/A on every item'], ['Confirm', 'Check is done']];
       return `<div class="flow">${lab.map((l, i) => `<div class="${st[i] ? 'ok' : i === on ? 'on' : ''}"><i>${st[i] ? '✓' : i + 1}</i><span><b>${l[0]}</b>${esc(l[1])}</span></div>`).join('')}</div>`; })() : ''}
     <div class="grid2">
       <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<div class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="askResetCheck()"${TEST_KEYS.some(x => it[x]) ? '' : ' disabled'}>Reset</button><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>` : ''}</div>
-        ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can count and print.</div></div>`}
+        ${can('test') ? '' : `<div class="alert warn" style="margin:16px 20px 0">${icon('alert')}<div class="grow">Testing is done by a Tester or Admin. You can set the box and print.</div></div>`}
         <div class="card-b tg">
           ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}${CRITICAL.includes(tk) ? ' <span class="crit">Critical</span>' : ''}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')"${can('test') ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
           <h3>Remarks</h3><textarea class="field" placeholder="e.g. cracked screen, missing charger" onchange="setField('remarks',this.value)"${can('test') ? '' : ' readonly'}>${esc(it.remarks)}</textarea>
           ${can('test') ? (confirmed(it) ? `<div class="toggle on" style="cursor:default"><span class="chk on">${icon('check')}</span><span><b>Functionality check confirmed</b><span>by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}</span></span></div>
             <button class="btn primary lg" style="width:100%;margin-top:12px" onclick="nextTablet()">${icon('scan')}Scan next tablet</button>`
             : `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="askConfirmCheck(${jsArg(k)})"${DONE(s) ? '' : ' disabled'}>${icon('check')}Confirm functionality check is done</button>`)
-            : it.counted === 'Yes' ? `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="counterDone(${jsArg(k)})">${icon('check')}Done with this tablet</button>` : ''}
+            : !can('test') ? `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="counterDone(${jsArg(k)})">${icon('check')}Done with this tablet</button>` : ''}
         </div></div>
       <div>
         <div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b">
@@ -831,8 +875,8 @@ function renderDetail(){
             <dt>Box no.</dt><dd><input class="field" value="${esc(it.boxNo)}" placeholder="—" onchange="setField('boxNo',this.value.toUpperCase())"></dd>
             ${it.inMaster === 'No' ? '<dt>Note</dt><dd><span class="badge new">Not in master list</span></dd>' : ''}
           </dl>
-          <button class="toggle ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})"><span class="chk ${it.counted === 'Yes' ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
-            <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ', ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
+          <div class="toggle ${isCounted(it) ? 'on' : ''}" style="cursor:default"><span class="chk ${isCounted(it) ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
+            <span><b>${isCounted(it) ? 'Counted' : 'Not counted yet'}</b><span>${isCounted(it) ? 'by ' + esc(it.countedBy || '—') + ', ' + esc(it.countedAt || '') : confirmed(it) ? 'Tap Count this tablet above' : 'Counted automatically once the functionality check is confirmed'}</span></span></div>
         </div></div>
         <div class="card"><div class="card-h"><h2>Sticker</h2></div>
           <div class="card-b qrwrap">${isAdmin() ? `<div class="qrbox">${qrSvg(qrText(it))}</div>` : ''}
@@ -853,7 +897,7 @@ function afterTestChange(it, prev){
   it.testedBy = ''; it.testedAt = '';
   if (it.printedAt) { it.printedAt = ''; it.printedBy = ''; }   // the printed sticker no longer matches: print it again
   setFlow(keyOf(it));
-  if (it.counted !== 'Yes') { it.counted = 'Yes'; it.countedBy = settings.name || ''; it.countedAt = nowHuman(); }
+  setCounted(it, false);   // counted again once the check is confirmed
   touch(it); renderDetail();
   if (DONE(it.status) && (!DONE(prev) || was)) setTimeout(() => askConfirmCheck(keyOf(it)), 250);   // all results in, or a confirmed check was changed: ask to confirm
 }
@@ -871,20 +915,20 @@ function askConfirmCheck(k){
 }
 function confirmCheck(k){
   const it = items[k]; if (!it || !DONE(statusOf(it))) return;
-  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); touch(it); setFlow(null); renderDetail();
+  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); setCounted(it, true); touch(it); setFlow(null); renderDetail();
   recorded(it, 'Checked and confirmed by ' + (it.testedBy || '—') + ', ' + it.testedAt);
 }
 // clear every result of this tablet (for taps made by mistake or while practising)
 function askResetCheck(){
   const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
   if (confirmed(it) && it.testedBy && it.testedBy !== settings.name && !seeAll()) { toast('Checked by ' + it.testedBy + '. Only that person or the Admin can reset it.', 'bad'); return; }
-  dlg(`<div class="dh"><h2>Reset functionality check?</h2></div><div class="db"><p style="margin:0">All Pass / Fail / N/A results of <b>${esc(it.propertyNo || it.serialNo)}</b> will be cleared${confirmed(it) ? ', and the confirmation removed' : ''}. The count and remarks stay.</p></div>
+  dlg(`<div class="dh"><h2>Reset functionality check?</h2></div><div class="db"><p style="margin:0">All Pass / Fail / N/A results of <b>${esc(it.propertyNo || it.serialNo)}</b> will be cleared${confirmed(it) ? ', and it will no longer be counted' : ''}. The box no. and remarks stay.</p></div>
     <div class="df"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn danger" onclick="resetCheck()">Reset results</button></div>`);
 }
 function resetCheck(){
   const it = items[detailKey]; if (!it) return;
   TEST_KEYS.forEach(x => { it[x] = ''; });
-  it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = ''; it.printedAt = ''; it.printedBy = '';
+  it.status = 'Not Tested'; it.testedBy = ''; it.testedAt = ''; setCounted(it, false); it.printedAt = ''; it.printedBy = '';
   touch(it); if (flowKey === keyOf(it)) setFlow(null); closeDlg(); renderDetail(); toast('Functionality check reset');
 }
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
@@ -978,7 +1022,7 @@ function labelSet(){
   if (which === 'Serviceable') set = all.filter(it => statusOf(it) === 'Serviceable');
   if (which === 'nolabel') set = all.filter(it => statusOf(it) === 'Serviceable' && !it.printedAt);
   if (which === 'Unserviceable') set = all.filter(it => statusOf(it) === 'Unserviceable');
-  if (which === 'counted') set = all.filter(it => it.counted === 'Yes');
+  if (which === 'counted') set = all.filter(isCounted);
   if (which === 'notprinted') set = all.filter(it => DONE(statusOf(it)) && !it.printedAt);
   const who = labWhoValue();
   if (who !== '*') set = set.filter(it => doneBy(it) === who);
@@ -1225,7 +1269,8 @@ function findByCode(text){
   return qm.length === 1 ? qm[0] : null;
 }
 function onCode(text){
-  const now = Date.now(); if (text === lastCode && now - lastCodeAt < 2500) return; lastCode = text; lastCodeAt = now;
+  const now = Date.now(); if (text === lastCode && now - lastCodeAt < 2500) { lastCodeAt = now; return; }   // still the same tablet in front of the camera
+  lastCode = text; lastCodeAt = now;
   const it = findByCode(text), log = document.getElementById('scanLog');
   const short = esc((String(text).split('\n').find(l => /Serial/i.test(l)) || String(text)).replace(/^Serial No:\s*/i, '').slice(0, 60));
   if (!it) {
@@ -1519,7 +1564,7 @@ function signOut(){
   const pending = counts().pending;
   if (!confirm((pending ? `${pending} change(s) are not synced yet. They stay on this device and sync after the next sign-in.\n\n` : '') + 'Sign out of this device?')) return;
   settings.pin = ''; settings.name = ''; settings.role = ''; LS.set('ti_settings', settings);
-  updateWho(); updateSyncBtn(); go('home'); askName();
+  updateWho(); actionsTold = false; updateSyncBtn(); go('home'); askName();
 }
 
 /* ---------------- sync ---------------- */
@@ -1597,6 +1642,7 @@ async function sync(silent){
     if (!silent) toast('Sync failed: ' + e.message, 'bad');
   } finally {
     syncing = false; updateSyncBtn();
+    if (syncState === 'ok') setTimeout(tellActions, 400);
     const typing = document.activeElement && document.activeElement.matches('input,textarea,select');
     if (!typing && !document.getElementById('dlg').classList.contains('on') && !document.getElementById('scanModal').classList.contains('on')) {
       if (current === 'detail') renderDetail(); else if (current !== 'labels') go(current, true);
