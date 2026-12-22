@@ -1,5 +1,5 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.18.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.26.0
  *
  * Role-based access:
  *   Users tab:  Name | PIN | Role | Active | Login Token
@@ -35,7 +35,7 @@ const FIELDS = [
 const AUTO_COLUMNS = ['Printed At', 'Printed By'];
 const TEST_KEYS = ['t_power', 't_battery', 't_charging', 't_screen', 't_touch', 't_camF', 't_camR', 't_speaker', 't_mic', 't_wifi', 't_bt', 't_gps'];
 // a Fail in any of these = UNSERVICEABLE
-const CRITICAL = ['t_power', 't_battery', 't_charging', 't_camF', 't_camR', 't_wifi', 't_bt', 't_gps'];
+const CRITICAL = ['t_power', 't_battery', 't_charging', 't_screen', 't_camF', 't_camR', 't_wifi', 't_bt', 't_gps'];
 const IDENTITY = ['propertyNo', 'assetTag', 'serialNo'];
 const IMPORT_FIELDS = ['propertyNo', 'assetTag', 'serialNo', 'model', 'location', 'boxNo', 'inMaster', 'updatedBy'];
 
