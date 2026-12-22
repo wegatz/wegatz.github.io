@@ -207,6 +207,8 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#f5f8fb}
 .tq .m svg{width:140px;height:140px;display:block;margin:0 auto 8px}
 .tq .m b{display:block;font-size:.95rem;line-height:1.25}
 .tq .m span{display:block;color:var(--muted);font-size:.8rem;margin-bottom:8px}
+.startbtn{width:100%;display:flex;justify-content:center;gap:16px;padding:20px;margin-bottom:16px;text-align:left}
+.startbtn .i{width:34px;height:34px;flex:none}.startbtn b{display:block;font-size:1.267rem;line-height:1.25}.startbtn small{font-weight:500;font-size:0.9rem;opacity:.9}
 .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .flow div{display:flex;gap:10px;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:10px 12px;font-size:0.867rem;color:var(--muted);min-width:0}
 .flow div b{display:block;color:var(--text);font-size:0.9rem}
@@ -230,19 +232,6 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 .dialog .df{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .x{border:0;background:none;color:var(--muted);padding:4px}
 #scanModal .dialog{max-width:680px}
-.dialog:has(.sendqr){max-width:640px}
-.sq-grid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:24px;align-items:center}
-.sq-code{margin:0;padding:12px 12px 10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:center}
-.sq-code svg{display:block;width:100%;height:auto}
-.sq-code figcaption{margin-top:6px;font-size:0.867rem;color:var(--muted)}
-.steps{list-style:none;margin:0;padding:0;counter-reset:st;display:grid;gap:16px}
-.steps li{counter-increment:st;display:grid;grid-template-columns:32px 1fr;column-gap:12px}
-.steps li::before{content:counter(st);grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--primary-weak);color:var(--primary);font-weight:700;font-size:0.933rem}
-.steps b{font-weight:650}.steps span{color:var(--muted);font-size:0.9rem}
-@media (max-width:560px){.sq-grid{grid-template-columns:1fr}.sq-code{width:min(100%,280px);margin:0 auto}}
-.seg-tabs{display:flex;background:var(--neutral-weak);border-radius:10px;padding:4px;margin-bottom:14px}
-.seg-tabs button{flex:1;border:0;background:none;border-radius:8px;padding:9px;font-weight:600;font-size:0.933rem;color:var(--muted)}
-.seg-tabs button.on{background:#fff;color:var(--text);box-shadow:var(--shadow)}
 .cam{position:relative;background:#0b1220;border-radius:12px;overflow:hidden;height:min(44vh,400px)}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
 .cam .frame{position:absolute;inset:16% 20%;border:2px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
@@ -343,7 +332,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <nav class="nav">
   <button data-v="home" class="on" onclick="go('home')"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
   <button data-v="list" onclick="listWho=null;go('list')"><svg class="i"><use href="#i-list"/></svg><span>Tablets</span></button>
-  <button class="scanbtn" onclick="openScanner('count')"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
+  <button class="scanbtn" onclick="openScanner()"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
   <button data-v="labels" onclick="go('labels')"><svg class="i"><use href="#i-print"/></svg><span>Labels</span></button>
   <button data-v="settings" onclick="go('settings')"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
 </nav>
@@ -355,6 +344,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
       <div class="who-card"><span class="av" id="homeAv"></span><div class="who-t"><small id="homeRole">Inventory by</small><b id="homeWho"></b></div>
         <button class="btn sm" onclick="signOut()">Sign out</button></div></div>
     <div id="homeAlert"></div>
+    <button class="btn primary startbtn" onclick="openScanner()"><svg class="i"><use href="#i-scan"/></svg><span><b>Start inventory</b><small>Scan the tablet’s QR</small></span></button>
     <div class="card actionbar">
       <label class="f" for="qfHome">Find a tablet by the last 4 characters of its serial no. or asset tag
       <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" id="qfHome" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 04NV" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div></label>
@@ -466,6 +456,16 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
             <button class="btn" id="btnPrintQr" onclick="printTeamQr()" disabled>Print all QR cards</button></div>
           <p class="muted small" style="margin:10px 0 0">A personal QR works like that person's PIN. If a card is lost, tap New QR for that person.</p>
           <div id="teamQr" class="tq"></div></details></div></div>
+    <div class="card" id="tabQrCard"><div class="card-h"><div><h2>Tablet QR codes</h2><p>Generate the QR of each tablet. Only the Admin sees this.</p></div></div>
+      <div class="card-b">
+        <div class="form two">
+          <label class="f">Box<select class="field" id="tqBox"></select></label>
+          <label class="f">Find<input class="field" id="tqFind" type="search" autocapitalize="characters" autocomplete="off" placeholder="Last 4 of serial, asset tag or property no." onkeydown="if(event.key==='Enter')genTabletQr(0)"></label>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" onclick="genTabletQr(0)">Generate QR codes</button>
+          <button class="btn" id="tqPrint" onclick="printTabletQr()" disabled><svg class="i"><use href="#i-print"/></svg>Print</button></div>
+        <div class="row" id="tqPager" style="margin-top:14px;align-items:center"></div>
+        <div id="tqList" class="tq"></div></div></div>
     <div class="card" id="listCard"><div class="card-h"><div><h2>Tablet list</h2><p id="listInfo"></p></div></div>
       <div class="card-b row">
         <label class="btn"><svg class="i"><use href="#i-upload"/></svg>Import CSV<input type="file" accept=".csv,.txt,.tsv" hidden onchange="importFile(this)"></label>
@@ -479,15 +479,13 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 
 <!-- Scanner -->
 <div class="modal" id="scanModal"><div class="dialog">
-  <div class="dh"><h2>Scan</h2><button class="x" onclick="closeScanner()" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="dh"><h2>Scan tablet QR</h2><button class="x" onclick="closeScanner()" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="db">
-    <div class="seg-tabs"><button id="mCount" onclick="setScanMode('count')">Count</button><button id="mFind" onclick="setScanMode('find')">Find &amp; test</button></div>
-    <div id="boxRow" class="row" style="margin-bottom:12px"><label class="f" style="flex:1">Current box (optional)<input class="field" id="curBox" placeholder="e.g. B-001" oninput="settings.currentBox=this.value.trim().toUpperCase();LS.set('ti_settings',settings)"></label></div>
     <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div><div class="msg" id="scanMsg">Starting camera…</div></div>
     <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="field" id="manualCode" placeholder="Or type the last 4 of the serial / asset tag" autocapitalize="characters" onkeydown="if(event.key==='Enter')manualScan()"><button class="btn primary" onclick="manualScan()">Go</button></div>
     <div class="log" id="scanLog"></div>
   </div>
-  <div class="df"><button class="btn" onclick="closeScanner()">Done</button></div>
+  <div class="df"><button class="btn" onclick="closeScanner()">Close</button></div>
 </div></div>
 
 <div class="modal" id="dlg"><div class="dialog" id="dlgBody"></div></div>
@@ -496,7 +494,7 @@ button.cnt:hover{background:var(--primary-weak)}button.cnt:disabled{text-decorat
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '2.25.0';
+const APP_VERSION = '2.26.0';
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwl46I5AKMUjp1JvAV1rqSHvNweaWyGMyYTeRWG69xRLBC3z27hmL3HgkTToLElZIbN/exec';   // team Google Sheet (Apps Script web app)
 if (window.qrcode) qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
 const icon = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
@@ -508,8 +506,8 @@ const TESTS = [
   {g:'Connectivity', items:[['t_wifi','Wi-Fi'],['t_bt','Bluetooth'],['t_gps','GPS']]}
 ];
 const TEST_KEYS = TESTS.flatMap(g => g.items.map(i => i[0]));
-// a Fail in any of these makes the tablet UNSERVICEABLE (power, battery, charging port, camera, Wi-Fi, Bluetooth, GPS)
-const CRITICAL = ['t_power','t_battery','t_charging','t_camF','t_camR','t_wifi','t_bt','t_gps'];
+// a Fail in any of these makes the tablet UNSERVICEABLE (power, battery, charging port, screen display, camera, Wi-Fi, Bluetooth, GPS)
+const CRITICAL = ['t_power','t_battery','t_charging','t_screen','t_camF','t_camR','t_wifi','t_bt','t_gps'];
 const TEST_LABEL = Object.fromEntries(TESTS.flatMap(g => g.items));
 const minorFails = it => TEST_KEYS.filter(k => !CRITICAL.includes(k) && it[k] === 'Fail').map(k => TEST_LABEL[k]);
 const SHEET_TEST_NAMES = {t_power:'Power On',t_battery:'Battery Holds Charge',t_charging:'Charging Port',t_screen:'Screen Display',t_touch:'Touchscreen',t_camF:'Front Camera',t_camR:'Rear Camera',t_speaker:'Speaker',t_mic:'Microphone',t_wifi:'WiFi',t_bt:'Bluetooth',t_gps:'GPS'};
@@ -577,6 +575,7 @@ const ROLE_CAN = {
   Counter: {count:1, add:1}
 };
 // no role yet (older Sheet script) = everything, as before
+const isAdmin = () => !!settings.pin && settings.role === 'Admin';
 const can = what => !settings.role || !!(ROLE_CAN[settings.role] || {})[what];
 function denied(){ toast('Not allowed for ' + settings.role + '. Ask an Admin or Tester.', 'bad'); }
 function touch(it){ it._import = false; it.updatedAt = nowIso(); it.updatedBy = settings.name || ''; it._dirty = true; items[keyOf(it)] = it; persist(); scheduleSync(); }
@@ -651,7 +650,7 @@ function renderHome(){
     <tr><th>Box</th><th class="num">Tablets</th><th class="num">Serviceable</th><th class="num">Unserviceable</th><th class="num">Done</th></tr>
     ${keys.map(b => { const o = boxes[b], p = pct(o.w + o.d, o.t);
       return `<tr class="click" onclick="document.getElementById('q').value=${jsArg(b)};listFilter='all';go('list')"><td><b>${esc(b)}</b></td><td class="num">${o.t}</td><td class="num" style="color:var(--ok)">${o.w}</td><td class="num" style="color:var(--bad)">${o.d}</td><td class="num">${p === 100 ? '<span class="badge Serviceable">Done</span>' : p + '%'}</td></tr>`; }).join('')}</table></div>`
-    : `<div class="empty small">Boxes appear here once you set a <b style="display:inline;font-size:inherit">Current box</b> while counting.</div>`;
+    : `<div class="empty small">Boxes appear here once tablets are scanned and their box is entered.</div>`;
 }
 
 /* ---------------- tablets list ---------------- */
@@ -699,7 +698,6 @@ function renderList(){
     : `<p class="muted small">${fmt(arr.length)} tablet${arr.length === 1 ? '' : 's'}</p>`;
 }
 function setCounted(it, yes){
-  if (yes && settings.currentBox && scanMode === 'count' && document.getElementById('scanModal').classList.contains('on')) it.boxNo = settings.currentBox;
   it.counted = yes ? 'Yes' : '';
   it.countedBy = yes ? (settings.name || '') : '';
   it.countedAt = yes ? nowHuman() : '';
@@ -708,9 +706,8 @@ function setCounted(it, yes){
 function toggleCounted(k){ const it = items[k]; if (!it) return; setCounted(it, it.counted !== 'Yes'); refresh(); }
 
 /* ---------------- detail ---------------- */
-// one tablet at a time: type the last 4 of the serial, check it, confirm, save the QR as its wallpaper, then the next tablet
-const cannotScan = it => it.t_camR === 'Fail' || it.t_wifi === 'Fail';   // the tablet cannot scan or download the QR
-const flowDone = it => confirmed(it) && !!(it.lockQr || cannotScan(it));
+// one tablet at a time: scan its QR, enter its box, check it, confirm, recorded, then back to scanning
+const flowDone = it => confirmed(it);
 const flowStarted = it => TEST_KEYS.some(x => it[x]) || !!it.testedAt;
 let flowKey = LS.get('ti_flow', null);
 function setFlow(k){ flowKey = k; LS.set('ti_flow', k); }
@@ -718,22 +715,59 @@ function flowLeft(it){
   const out = [];
   if (!DONE(statusOf(it))) out.push('finish the functionality check');
   if (!confirmed(it)) out.push('confirm the check is done');
-  if (!it.lockQr && !cannotScan(it)) out.push('scan the QR on the tablet and set it as the wallpaper');
   return out;
 }
-function openDetail(k){
+// true (and tells the user) when another tablet is still being checked on this device; next = what to run if the Admin goes on anyway
+function unfinishedFirst(k, next){
   const cur = flowKey && items[flowKey];
   if (can('test') && cur && flowKey !== k && flowStarted(cur) && !flowDone(cur)) {
     const left = flowLeft(cur);
     dlg(`<div class="dh"><h2>Finish ${esc(cur.propertyNo || cur.serialNo)} first</h2></div><div class="db">
       <p style="margin:0 0 8px">This tablet is not done yet. Still to do:</p><ul style="margin:0;padding-left:20px">${left.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
       <p class="muted small" style="margin:12px 0 0">To stop this tablet without finishing, open it and tap Reset.</p></div>
-      <div class="df">${seeAll() ? `<button class="btn" onclick="setFlow(null);closeDlg();openDetail(${jsArg(k)})">Open the other one (Admin)</button>` : ''}<button class="btn primary" onclick="closeDlg();openDetail(${jsArg(flowKey)})">Go back to ${esc(cur.propertyNo || cur.serialNo)}</button></div>`);
-    return;
+      <div class="df">${seeAll() ? `<button class="btn" onclick="setFlow(null);closeDlg();${next}(${jsArg(k)})">Open the other one (Admin)</button>` : ''}<button class="btn primary" onclick="closeDlg();openDetail(${jsArg(flowKey)})">Go back to ${esc(cur.propertyNo || cur.serialNo)}</button></div>`);
+    return true;
   }
+  return false;
+}
+function openDetail(k){
+  if (unfinishedFirst(k, 'openDetail')) return;
   detailKey = k; go('detail'); renderDetail();
 }
-function nextTablet(){ closeDlg(); renderDetail(); window.scrollTo(0, 0); setTimeout(() => { const i = document.querySelector('#v-detail .qf input'); if (i) i.focus(); }, 150); }
+// a tablet in hand (scanned or typed): ask its box first, then show its details
+function startTablet(k){
+  const it = items[k]; if (!it || unfinishedFirst(k, 'startTablet')) return;
+  const val = (it.counted === 'Yes' && it.boxNo) || settings.currentBox || it.boxNo || '';
+  const boxes = [...new Set(Object.values(items).map(x => x.boxNo).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+  dlg(`<div class="dh"><div><h2>What box is this tablet in?</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo || k)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div>
+    <div class="db">
+      ${confirmed(it) ? `<div class="alert warn">${icon('alert')}<div class="grow"><b>Already recorded: ${statusOf(it).toUpperCase()}.</b> Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}.</div></div>` : ''}
+      <label class="f">Box no.<input class="field" id="askBox" list="boxNos" value="${esc(val)}" placeholder="e.g. B-001" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')saveBox(${jsArg(k)})"></label>
+      <datalist id="boxNos">${boxes.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+      ${it.boxNo && it.boxNo !== val ? `<p class="muted small" style="margin:8px 0 0">Listed in box ${esc(it.boxNo)} before.</p>` : ''}</div>
+    <div class="df"><button class="btn" onclick="saveBox(${jsArg(k)},true)">No box</button><button class="btn primary" onclick="saveBox(${jsArg(k)})">Continue</button></div>`);
+  if (!val) setTimeout(() => { const i = document.getElementById('askBox'); if (i) i.focus(); }, 150);
+}
+function saveBox(k, none){
+  const it = items[k]; if (!it) { closeDlg(); return; }
+  const b = none ? '' : document.getElementById('askBox').value.trim().toUpperCase();
+  if (!none && !b) { toast('Enter the box no., or tap No box', 'bad'); return; }
+  settings.currentBox = b; LS.set('ti_settings', settings);   // offered again for the next tablet of the same box
+  const moved = (it.boxNo || '') !== b; it.boxNo = b;
+  if (it.counted !== 'Yes') setCounted(it, true); else if (moved) touch(it);
+  closeDlg(); openDetail(k);
+}
+// back to the start: scan the next tablet
+function nextTablet(){ closeDlg(); go('home'); openScanner(); }
+// a Counter has no tests to do: the box and count are the whole job
+function counterDone(k){ const it = items[k]; if (it) recorded(it, 'Counted by ' + (it.countedBy || '—') + ', ' + (it.countedAt || '')); }
+function recorded(it, line){
+  const s = statusOf(it), sent = navigator.onLine && settings.pin;
+  dlg(`<div class="dh"><h2>Tablet recorded</h2></div><div class="db"><div class="status-hero ${confirmed(it) ? s : 'Serviceable'}" style="margin:0"><div class="ic">${icon(confirmed(it) && s === 'Unserviceable' ? 'x' : 'check')}</div>
+      <div><b>${esc(it.propertyNo || it.serialNo)}${confirmed(it) ? ': ' + s.toUpperCase() : ''}</b><span>${esc(line)}${it.boxNo ? '. Box ' + esc(it.boxNo) : ''}</span></div></div>
+      <p style="margin:14px 0 0">${sent ? 'Put it back in its box, then scan the next tablet.' : 'Saved on this device. It goes to the Google Sheet once the internet is back.'}</p></div>
+    <div class="df"><button class="btn" onclick="closeDlg();go('home')">Finish for now</button><button class="btn primary" onclick="nextTablet()">${icon('scan')}Scan next tablet</button></div>`);
+}
 
 /* ---------------- quick find ---------------- */
 function quickMatches(q){
@@ -752,8 +786,8 @@ function quickFind(inp, enter){
   if (q.length < 3) { res.classList.remove('on'); res.innerHTML = ''; return; }
   const m = quickMatches(q);
   const unique = m.length === 1 && (q.length >= 4 || [m[0].serialNo, m[0].assetTag, m[0].propertyNo].some(x => String(x || '').toUpperCase() === q));
-  if (unique || (enter && m.length)) { inp.value = ''; res.classList.remove('on'); res.innerHTML = ''; inp.blur(); beep(true); openDetail(keyOf(m[0])); return; }
-  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');openDetail(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)}, Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
+  if (unique || (enter && m.length)) { inp.value = ''; res.classList.remove('on'); res.innerHTML = ''; inp.blur(); beep(true); startTablet(keyOf(m[0])); return; }
+  res.innerHTML = m.length ? m.slice(0, 8).map(it => `<button onclick="this.closest('.qf').querySelector('input').value='';this.parentElement.classList.remove('on');startTablet(${jsArg(keyOf(it))})"><div style="flex:1;min-width:0"><b>${esc(it.propertyNo || it.serialNo)}</b><br><span>S/N ${markTail(it.serialNo, q)}, Asset ${markTail(it.assetTag, q)}</span></div>${statusBadge(statusOf(it))}</button>`).join('') + (m.length > 8 ? `<div class="none">${fmt(m.length - 8)} more — type more characters</div>` : '')
     : `<div class="none">No tablet ends with “${esc(q)}”.</div>`;
   res.classList.add('on');
 }
@@ -768,12 +802,12 @@ function renderDetail(){
   el.innerHTML = `
     <div class="detail-bar">
       <button class="btn" onclick="go('list')">${icon('back')}Tablets</button>
-      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${flowDone(it) ? 'Done. Next tablet: type the last 4 of its serial' : 'Another tablet: last 4 of serial'}" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
+      <div class="qf"><svg class="i"><use href="#i-search"/></svg><input class="field" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Another tablet: last 4 of serial" oninput="quickFind(this)" onkeydown="qfKey(event,this)"><div class="qf-res"></div></div>
     </div>
     <div class="page-head"><div><h1>${esc(it.propertyNo || it.serialNo)}</h1><p>S/N ${esc(it.serialNo || '—')}${it._dirty ? ', <span style="color:var(--warn)">not synced yet</span>' : ''}</p></div></div>
     <div class="status-hero ${s.replace(' ','')}"><div class="ic">${icon(hero[0])}</div><div><b>${hero[1]}</b><span>${DONE(s) ? (confirmed(it) ? `${esc(hero[2])}. Checked by ${esc(it.testedBy || '—')}, ${esc(it.testedAt || '')}` : `${esc(hero[2])}. <b style="display:inline;font-size:inherit;color:var(--warn)">Not yet confirmed</b>`) : hero[2]}</span></div></div>
-    ${can('test') ? (() => { const st = [DONE(s), confirmed(it), !!it.lockQr || cannotScan(it)], on = st.indexOf(false);
-      const lab = [['Functionality check', 'Pass, Fail or N/A on every item'], ['Confirm', 'Check is done'], ['QR wallpaper', it.lockQr ? 'Saved ' + it.lockQr : cannotScan(it) ? 'Skipped: camera or Wi-Fi failed' : 'Scan the QR, set as wallpaper']];
+    ${can('test') ? (() => { const st = [it.counted === 'Yes', DONE(s), confirmed(it)], on = st.indexOf(false);
+      const lab = [['Scan and box', it.boxNo ? 'Box ' + it.boxNo : it.counted === 'Yes' ? 'No box' : 'Scan the tablet, enter its box'], ['Functionality check', 'Pass, Fail or N/A on every item'], ['Confirm', 'Check is done']];
       return `<div class="flow">${lab.map((l, i) => `<div class="${st[i] ? 'ok' : i === on ? 'on' : ''}"><i>${st[i] ? '✓' : i + 1}</i><span><b>${l[0]}</b>${esc(l[1])}</span></div>`).join('')}</div>`; })() : ''}
     <div class="grid2">
       <div class="card"><div class="card-h"><div><h2>Functionality test</h2><p>Tap Pass, Fail or N/A. A Fail on a <span class="crit">Critical</span> item makes it Unserviceable.</p></div>${can('test') ? `<div class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="askResetCheck()"${TEST_KEYS.some(x => it[x]) ? '' : ' disabled'}>Reset</button><button class="btn sm success" onclick="allPass()">${icon('check')}Pass all</button></div>` : ''}</div>
@@ -781,8 +815,10 @@ function renderDetail(){
         <div class="card-b tg">
           ${TESTS.map(g => `<h3>${esc(g.g)}</h3>${g.items.map(([tk, tl]) => `<div class="trow"><span class="n">${esc(tl)}${CRITICAL.includes(tk) ? ' <span class="crit">Critical</span>' : ''}</span><div class="seg">${['Pass','Fail','N/A'].map(v => `<button class="${v.replace('/','')} ${it[tk] === v ? 'on' : ''}" onclick="setTest('${tk}','${v}')"${can('test') ? '' : ' disabled'}>${v}</button>`).join('')}</div></div>`).join('')}`).join('')}
           <h3>Remarks</h3><textarea class="field" placeholder="e.g. cracked screen, missing charger" onchange="setField('remarks',this.value)"${can('test') ? '' : ' readonly'}>${esc(it.remarks)}</textarea>
-          ${can('test') ? (confirmed(it) ? `<div class="toggle on" style="cursor:default"><span class="chk on">${icon('check')}</span><span><b>Functionality check confirmed</b><span>by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}</span></span></div>`
-            : `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="askConfirmCheck(${jsArg(k)})"${DONE(s) ? '' : ' disabled'}>${icon('check')}Confirm functionality check is done</button>`) : ''}
+          ${can('test') ? (confirmed(it) ? `<div class="toggle on" style="cursor:default"><span class="chk on">${icon('check')}</span><span><b>Functionality check confirmed</b><span>by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}</span></span></div>
+            <button class="btn primary lg" style="width:100%;margin-top:12px" onclick="nextTablet()">${icon('scan')}Scan next tablet</button>`
+            : `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="askConfirmCheck(${jsArg(k)})"${DONE(s) ? '' : ' disabled'}>${icon('check')}Confirm functionality check is done</button>`)
+            : it.counted === 'Yes' ? `<button class="btn success lg" style="width:100%;margin-top:16px" onclick="counterDone(${jsArg(k)})">${icon('check')}Done with this tablet</button>` : ''}
         </div></div>
       <div>
         <div class="card"><div class="card-h"><h2>Details</h2></div><div class="card-b">
@@ -798,11 +834,9 @@ function renderDetail(){
           <button class="toggle ${it.counted === 'Yes' ? 'on' : ''}" onclick="toggleCounted(${jsArg(k)})"><span class="chk ${it.counted === 'Yes' ? 'on' : ''}" style="pointer-events:none">${icon('check')}</span>
             <span><b>${it.counted === 'Yes' ? 'Counted' : 'Not counted yet'}</b><span>${it.counted === 'Yes' ? 'by ' + esc(it.countedBy || '—') + ', ' + esc(it.countedAt || '') : 'Tap to confirm the tablet is physically present'}</span></span></button>
         </div></div>
-        <div class="card"><div class="card-h"><div><h2>QR identification</h2><p>${it.lockQr ? 'Saved on the tablet, ' + esc(it.lockQr) : 'Not yet saved on the tablet'}</p></div>${it.lockQr ? `<span class="badge qr">${icon('check','width:13px;height:13px')}Saved</span>` : ''}</div>
-          <div class="card-b qrwrap"><div class="qrbox">${qrSvg(qrText(it))}</div>
+        <div class="card"><div class="card-h"><h2>Sticker</h2></div>
+          <div class="card-b qrwrap">${isAdmin() ? `<div class="qrbox">${qrSvg(qrText(it))}</div>` : ''}
             <div class="row" style="flex-direction:column;align-items:stretch;flex:1;min-width:180px">
-              ${can('test') ? (cannotScan(it) ? '<span class="muted small">No QR wallpaper needed: the rear camera or Wi-Fi failed.</span>'
-                : `<button class="btn primary" onclick="openSendQr()"${confirmed(it) ? '' : ' disabled'}>${icon('phone')}${it.lockQr ? 'Save QR again' : 'Save QR to tablet'}</button>${confirmed(it) ? '' : '<span class="muted small">Available after the check is confirmed.</span>'}`) : ''}
               <button class="btn" onclick="openQuickPrint(${jsArg(k)})">${icon('print')}Print sticker</button>
               ${it.printedAt ? `<span class="muted small">Sticker printed ${esc(printedOn(it))}${it.printedBy ? ' by ' + esc(it.printedBy) : ''}</span>` : ''}
             </div></div></div>
@@ -837,13 +871,8 @@ function askConfirmCheck(k){
 }
 function confirmCheck(k){
   const it = items[k]; if (!it || !DONE(statusOf(it))) return;
-  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); touch(it); closeDlg(); setFlow(k);
-  const qr = !it.lockQr && !cannotScan(it);
-  dlg(`<div class="dh"><h2>Functionality check done</h2></div><div class="db"><div class="status-hero ${statusOf(it)}" style="margin:0"><div class="ic">${icon(statusOf(it) === 'Serviceable' ? 'check' : 'x')}</div>
-      <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Confirmed by ${esc(it.testedBy || '—')}, ${esc(it.testedAt)}. Saved to the Google Sheet.</span></div></div>
-      <p style="margin:14px 0 0">${qr ? '<b>Next step:</b> scan the QR with this tablet and set it as the wallpaper.' : 'This tablet is done. Type the last 4 of the next tablet’s serial.'}</p></div>
-    <div class="df">${qr ? `<button class="btn primary" onclick="closeDlg();renderDetail();openSendQr()">${icon('phone')}Save QR to tablet</button>` : `<button class="btn primary" onclick="nextTablet()">Next tablet</button>`}</div>`);
-  renderDetail();
+  it.testedBy = settings.name || ''; it.testedAt = nowHuman(); touch(it); setFlow(null); renderDetail();
+  recorded(it, 'Checked and confirmed by ' + (it.testedBy || '—') + ', ' + it.testedAt);
 }
 // clear every result of this tablet (for taps made by mistake or while practising)
 function askResetCheck(){
@@ -861,41 +890,6 @@ function resetCheck(){
 function setTest(tk, v){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); it[tk] = it[tk] === v ? '' : v; afterTestChange(it, prev); }
 function allPass(){ const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; } const prev = computeStatus(it); TEST_KEYS.forEach(k => { if (!it[k]) it[k] = 'Pass'; }); afterTestChange(it, prev); }
 
-/* ---------------- lock screen QR ---------------- */
-function tagUrl(it){
-  const t = {p: it.propertyNo || '', a: it.assetTag || '', s: it.serialNo || '', m: it.model || DEFAULT_MODEL, b: it.boxNo || '', st: statusOf(it), ta: it.testedAt || '', tb: it.testedBy || ''};
-  Object.keys(t).forEach(k => { if (!t[k]) delete t[k]; });
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(t)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return new URL('tag.html', location.href).href.split('#')[0] + '#d=' + b64;
-}
-function openSendQr(){
-  const it = items[detailKey]; if (!it) return; if (!can('test')) { denied(); return; }
-  const s = statusOf(it);
-  dlg(`<div class="dh"><div><h2>Save QR to tablet</h2><p class="muted small" style="margin:2px 0 0">${esc(it.propertyNo || it.serialNo)}</p></div><button class="x" onclick="closeDlg()" aria-label="Close">${icon('x')}</button></div><div class="db sendqr">
-    ${!confirmed(it) ? `<div class="alert warn">${icon('alert')}<div class="grow">Confirm the functionality check first so the saved image shows the final status.</div></div>` : ''}
-    <div class="sq-grid">
-      <figure class="sq-code">${qrSvg(tagUrl(it))}<figcaption>Scan with this tablet’s camera</figcaption></figure>
-      <ol class="steps">
-        <li><b>Scan and open the link</b><span>Use the Camera app on this tablet. Wi-Fi is needed.</span></li>
-        <li><b>The Tablet ID image downloads</b><span>It is saved in Downloads and Gallery.</span></li>
-        <li><b>Set it as the wallpaper</b><span>Gallery › open the image › ⋮ › Set as wallpaper › Lock and Home screens.</span></li>
-      </ol>
-    </div>
-    <p class="muted small" style="margin:16px 0 0">Tap the green button only when the wallpaper is set on this tablet.</p></div>
-    <div class="df"><button class="btn" onclick="closeDlg()">Not yet</button><button class="btn success" onclick="confirmLockQr()"${confirmed(it) ? '' : ' disabled'}>${icon('check')}Wallpaper is set</button></div>`);
-}
-function confirmLockQr(){
-  const it = items[detailKey]; if (!it || !confirmed(it)) return;
-  it.lockQr = nowHuman();
-  // scanning and downloading proved the rear camera and Wi-Fi work; only a changed result needs a new confirmation
-  if (it.t_camR !== 'Pass' || it.t_wifi !== 'Pass') { const prev = computeStatus(it); it.t_camR = 'Pass'; it.t_wifi = 'Pass'; closeDlg(); afterTestChange(it, prev); return; }
-  touch(it); setFlow(null); closeDlg(); renderDetail();
-  dlg(`<div class="dh"><h2>Tablet done</h2></div><div class="db"><div class="status-hero ${statusOf(it)}" style="margin:0"><div class="ic">${icon('check')}</div>
-      <div><b>${esc(it.propertyNo || it.serialNo)}: ${statusOf(it).toUpperCase()}</b><span>Checked, confirmed and QR wallpaper set. Its sticker is now in the print batches.</span></div></div>
-      <p style="margin:14px 0 0">Put this tablet away, then type the last 4 of the next tablet’s serial.</p></div>
-    <div class="df"><button class="btn primary" onclick="nextTablet()">Next tablet</button></div>`);
-}
-
 /* ---------------- add tablet ---------------- */
 function openAdd(prefill){
   dlg(`<div class="dh"><h2>Add tablet</h2><button class="x" onclick="closeDlg()">${icon('x')}</button></div><div class="db form">
@@ -912,8 +906,8 @@ function saveAdd(){
   if (!k) { toast('Enter a serial no. or asset tag', 'bad'); return; }
   const U = x => String(x || '').trim().toUpperCase();
   const ex = items[k] || Object.values(items).find(o => ['serialNo','assetTag','propertyNo'].some(f => it[f] && U(o[f]) === U(it[f])));
-  if (ex) { closeDlg(); openDetail(keyOf(ex)); toast('This tablet is already in the list'); return; }
-  it.status = 'Not Tested'; setCounted(it, true); closeDlg(); openDetail(k);
+  if (ex) { closeDlg(); startTablet(keyOf(ex)); toast('This tablet is already in the list'); return; }
+  it.status = 'Not Tested'; touch(it); closeDlg(); startTablet(k);
 }
 function dlg(html){ document.getElementById('dlgBody').innerHTML = html; document.getElementById('dlg').classList.add('on'); }
 function closeDlg(){ document.getElementById('dlg').classList.remove('on'); }
@@ -923,7 +917,7 @@ function qrText(it){
   return ['TABLET INVENTORY',
     'Property No: ' + (it.propertyNo || ''), 'Asset Tag No: ' + (it.assetTag || ''), 'Serial No: ' + (it.serialNo || ''),
     it.model ? 'Model: ' + it.model : '', it.location ? 'Location: ' + it.location : '', it.boxNo ? 'Box No: ' + it.boxNo : '',
-    'Status: ' + statusOf(it).toUpperCase(),
+    DONE(statusOf(it)) ? 'Status: ' + statusOf(it).toUpperCase() : '',
     it.testedAt ? 'Tested: ' + it.testedAt + (it.testedBy ? ' by ' + it.testedBy : '') : ''
   ].filter(Boolean).join('\n');
 }
@@ -1175,17 +1169,8 @@ document.addEventListener('visibilitychange', () => setTimeout(askPrinted, 300))
 window.addEventListener('focus', () => setTimeout(askPrinted, 300));
 
 /* ---------------- scanner ---------------- */
-let scanGen = 0, scanMode = 'count', stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
-function setScanMode(m){
-  scanMode = m;
-  document.getElementById('mCount').classList.toggle('on', m === 'count');
-  document.getElementById('mFind').classList.toggle('on', m === 'find');
-  document.getElementById('boxRow').style.display = m === 'count' ? 'flex' : 'none';
-  document.getElementById('curBox').value = settings.currentBox || '';
-  if (stream) document.getElementById('scanMsg').textContent = m === 'count' ? 'Scan each tablet’s QR or barcode to count it' : 'Scan a tablet to open it';
-}
-async function openScanner(mode){
-  setScanMode(mode);
+let scanGen = 0, stream = null, scanTimer = null, detector = null, lastCode = '', lastCodeAt = 0, jsqrLoaded = false;
+async function openScanner(){
   document.getElementById('scanLog').innerHTML = '';
   document.getElementById('scanModal').classList.add('on');
   const msg = document.getElementById('scanMsg'); msg.textContent = 'Starting camera…';
@@ -1201,7 +1186,7 @@ async function openScanner(mode){
       let fmts = want; try { const sup = await BarcodeDetector.getSupportedFormats(); fmts = want.filter(f => sup.includes(f)); } catch(e){}
       detector = new BarcodeDetector({formats: fmts.length ? fmts : ['qr_code']});
     } else { detector = null; await loadJsQR(); }
-    setScanMode(scanMode); scanLoop(gen);
+    msg.textContent = 'Point the camera at the tablet’s QR or barcode'; scanLoop(gen);
   } catch (e) { if (gen === scanGen) msg.textContent = 'Camera unavailable (' + ((e && (e.name || e.message)) || 'scanner not loaded') + '). Type the code below.'; }
 }
 function loadJsQR(){
@@ -1248,13 +1233,7 @@ function onCode(text){
     log.insertAdjacentHTML('afterbegin', `<div><span class="bad">✗</span><span style="flex:1">Not in list: <b>${short}</b></span><button class="btn sm" onclick="closeScanner();openAdd(${jsArg(((String(text).match(/Serial No: *(.+)/i) || [])[1] || String(text)).trim().slice(0,80))})">Add</button></div>`);
     return;
   }
-  beep(true);
-  if (scanMode === 'find') { closeScanner(); openDetail(keyOf(it)); return; }
-  const already = it.counted === 'Yes';
-  if (!already) setCounted(it, true);
-  else if (settings.currentBox && it.boxNo !== settings.currentBox) { it.boxNo = settings.currentBox; touch(it); }
-  toast((already ? 'Already counted: ' : 'Counted: ') + (it.propertyNo || it.serialNo), already ? '' : 'ok');
-  log.insertAdjacentHTML('afterbegin', `<div><span class="${already ? '' : 'ok'}">${already ? '•' : '✓'}</span><span style="flex:1"><b>${esc(it.propertyNo || it.serialNo)}</b> <span class="muted">${already ? 'already counted' : 'counted'}${it.boxNo ? ', Box ' + esc(it.boxNo) : ''}</span></span><button class="btn sm" onclick="closeScanner();openDetail(${jsArg(keyOf(it))})">Test</button></div>`);
+  beep(true); closeScanner(); startTablet(keyOf(it));
 }
 let actx = null;
 function beep(ok){
@@ -1337,6 +1316,8 @@ function renderSettings(){
   document.getElementById('advBox').style.display = can('advanced') || !settings.pin ? '' : 'none';
   document.getElementById('listCard').style.display = can('import') || can('export') ? '' : 'none';
   document.getElementById('qrCard').style.display = settings.pin && settings.role === 'Admin' ? '' : 'none';
+  document.getElementById('tabQrCard').style.display = isAdmin() ? '' : 'none';
+  if (isAdmin()) fillQrBoxes(); else { tqSet = []; document.getElementById('tqList').innerHTML = document.getElementById('tqPager').innerHTML = ''; }
   document.getElementById('connBadge').innerHTML = !settings.pin ? '<span class="badge">Not connected</span>' : syncState === 'err' ? '<span class="badge Unserviceable">Error</span>' : '<span class="badge Serviceable">Connected</span>';
   document.getElementById('listInfo').textContent = `${fmt(Object.keys(items).length)} tablets on this device` + (settings.pin ? `, full refresh ${timeAgo(lastFull)}` : '');
   document.getElementById('verInfo').textContent = `Version ${APP_VERSION}, last sync ${timeAgo(lastSync)}`;
@@ -1456,6 +1437,58 @@ function printTeamQr(){
 .bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#0c2b55;color:#fff;font:14px system-ui,sans-serif;margin-bottom:10px}.bar b{flex:1}.bar button{border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui,sans-serif}
 @media print{.bar{display:none}}
 </style></head><body><div class="bar"><b>${list.length} login QR card${list.length === 1 ? '' : 's'}, A4</b><button onclick="print()">Print</button><button onclick="window.close();history.back()">Close</button></div><div class="g">${cards}</div>
+<script>addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });<\/script></body></html>`;
+  const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
+  if (!window.open(url, '_blank')) { leaving = true; location.href = url; }
+}
+/* ---------------- tablet QR codes (Admin) ---------------- */
+const TQ_PAGE = 120;   // 24 per A4 = 5 sheets at a time
+let tqSet = [], tqPage = 0;
+function fillQrBoxes(){
+  const el = document.getElementById('tqBox'), was = el.value, n = {};
+  Object.values(items).forEach(it => { if (it.boxNo) n[it.boxNo] = (n[it.boxNo] || 0) + 1; });
+  el.innerHTML = '<option value="">All tablets</option>' + Object.keys(n).sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).map(b => `<option value="${esc(b)}">${esc(b)} (${fmt(n[b])})</option>`).join('');
+  if (n[was]) el.value = was;
+}
+const tqShown = () => tqSet.slice(tqPage * TQ_PAGE, (tqPage + 1) * TQ_PAGE).map(k => items[k]).filter(Boolean);
+function genTabletQr(page, keep){
+  if (!isAdmin()) { denied(); return; }
+  if (!window.qrcode) { toast('Connect to the internet once to load the QR maker', 'bad'); return; }
+  if (!keep) {
+    const box = document.getElementById('tqBox').value, q = document.getElementById('tqFind').value.trim().toUpperCase();
+    tqSet = sortItems(Object.values(items).filter(it => (!box || it.boxNo === box) && (!q || [it.serialNo, it.assetTag, it.propertyNo].some(x => String(x || '').toUpperCase().includes(q))))).map(keyOf);
+  }
+  tqPage = page;
+  const list = tqShown(), from = page * TQ_PAGE;
+  document.getElementById('tqPrint').disabled = !list.length;
+  document.getElementById('tqPager').innerHTML = !list.length ? '<span class="muted">No tablets match.</span>'
+    : `<span class="muted small">${fmt(from + 1)}–${fmt(from + list.length)} of ${fmt(tqSet.length)}. Print prints the ones shown.</span>` + (tqSet.length > TQ_PAGE ? `<button class="btn sm" onclick="genTabletQr(${page - 1},1)"${page ? '' : ' disabled'}>Previous</button><button class="btn sm" onclick="genTabletQr(${page + 1},1)"${from + TQ_PAGE < tqSet.length ? '' : ' disabled'}>Next</button>` : '');
+  document.getElementById('tqList').innerHTML = list.map(it => `<div class="m">${qrSvg(qrText(it))}<b>${esc(it.propertyNo || '—')}</b><span>S/N ${esc(it.serialNo || '—')}</span><button class="btn sm" onclick="saveTabletQr(${jsArg(keyOf(it))})">Save image</button></div>`).join('');
+}
+function saveTabletQr(k){
+  const it = items[k]; if (!it || !isAdmin()) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 800; c.height = 920;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 800, 920); g.imageSmoothingEnabled = false; g.drawImage(img, 20, 10, 760, 760);
+    g.fillStyle = '#000'; g.textAlign = 'center';
+    g.font = '700 44px Arial, sans-serif'; g.fillText(it.propertyNo || it.assetTag || '', 400, 825, 760);
+    g.font = '34px Arial, sans-serif'; g.fillText('S/N ' + (it.serialNo || '—'), 400, 880, 760);
+    c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'QR_' + String(it.propertyNo || k).replace(/[^A-Za-z0-9_-]+/g, '_') + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(qrSvg(qrText(it)).replace('<svg ', '<svg width="760" height="760" '));
+}
+function printTabletQr(){
+  const list = tqShown(); if (!list.length || !isAdmin()) return;
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tablet QR codes</title><style>
+@page{size:A4;margin:10mm}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000}
+.g{display:grid;grid-template-columns:repeat(4,1fr)}
+.c{height:46mm;box-sizing:border-box;border:0.2mm dashed #8a96a8;padding:1.5mm;text-align:center;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+.c svg{width:34mm;height:34mm;display:block;margin:0 auto 1mm}.c b{display:block;font-size:2.9mm;overflow-wrap:anywhere}.c span{display:block;font-size:2.7mm}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 14px;background:#0c2b55;color:#fff;font:14px system-ui,sans-serif;margin-bottom:10px}.bar b{flex:1}.bar button{border:0;border-radius:8px;padding:10px 16px;font:600 14px system-ui,sans-serif}
+@media print{.bar{display:none}}
+</style></head><body><div class="bar"><b>${list.length} tablet QR code${list.length === 1 ? '' : 's'}, A4</b><button onclick="print()">Print</button><button onclick="window.close();history.back()">Close</button></div>
+<div class="g">${list.map(it => `<div class="c">${qrSvg(qrText(it))}<b>${esc(it.propertyNo || '—')}</b><span>S/N ${esc(it.serialNo || '—')}</span></div>`).join('')}</div>
 <script>addEventListener('load', function(){ setTimeout(function(){ print(); }, 400); });<\/script></body></html>`;
   const url = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));
   if (!window.open(url, '_blank')) { leaving = true; location.href = url; }
