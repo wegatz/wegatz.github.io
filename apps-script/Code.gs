@@ -1,5 +1,5 @@
 /**
- * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.27.0
+ * Tablet Inventory 2027 — Google Sheet backend (Apps Script web app)  v2.28.0
  *
  * Role-based access:
  *   Users tab:  Name | PIN | Role | Active | Login Token
@@ -258,7 +258,8 @@ function computeStatus_(r) {
 // a tablet is physically counted only when its functionality check is confirmed, whatever an older app sends
 function syncCounted_(r) {
   if (r.testedAt && (r.status === 'Serviceable' || r.status === 'Unserviceable')) {
-    if (r.counted !== 'Yes') { r.counted = 'Yes'; r.countedBy = r.testedBy || ''; r.countedAt = r.testedAt; }
+    if (r.counted !== 'Yes') { r.counted = 'Yes'; r.countedAt = r.testedAt; }
+    r.countedBy = r.testedBy || r.countedBy || '';   // the count belongs to whoever did the check, also when the Admin fixed it
     return;
   }
   delete r.counted; delete r.countedBy; delete r.countedAt;
